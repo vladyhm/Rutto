@@ -1,0 +1,15 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.angular/
+coverage/
+__pycache__/
+.venv/
+.secrets/
+/SECRET
+/SECRET.*
+/0
+Thumbs.db

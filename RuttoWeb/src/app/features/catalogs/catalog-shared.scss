@@ -1,0 +1,113 @@
+.catalog-shell { min-height: 100vh; background: #f5f7fb; color: #344054; }
+.catalog-shell .app-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 10; display: flex; width: 220px; flex-direction: column; padding: 0 5px 18px 12px; border-right: 1px solid #e9edf4; background: #fff; }
+.catalog-shell .brand { display: flex; height: 58px; align-items: center; margin: 0 8px 28px; }.catalog-shell .brand img { display: block; width: 170px; height: auto; }
+.catalog-shell .sidebar-caption { padding: 0 12px 10px; color: #98a2b3; font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.catalog-shell .side-link { display: flex; min-height: 44px; align-items: center; gap: 12px; padding: 0 12px; border-radius: 6px; color: #667085; font-size: 13px; font-weight: 500; text-decoration: none; }.catalog-shell .side-link i { width: 17px; text-align: center; }.catalog-shell .side-link.active { background: #eef0fb; color: #2e37a4; font-weight: 600; }
+.catalog-shell .sidebar-foot { margin-top: auto; padding: 14px 12px 0; border-top: 1px solid #edf0f5; color: #98a2b3; font-size: 11px; }
+.catalog-shell .app-main { min-height: 100vh; margin-left: 220px; }.catalog-shell .topbar { position: sticky; top: 0; z-index: 5; display: flex; height: 55px; align-items: center; justify-content: space-between; padding: 0 32px; border-bottom: 1px solid var(--rutto-header-bg, #451868); background: var(--rutto-header-bg, #451868); color: var(--rutto-screen-title, #62cae5); }.catalog-shell .topbar > div:first-child { display: flex; align-items: center; gap: 11px; font-size: 13px; }.catalog-shell .topbar > div:first-child strong { color: var(--rutto-screen-title, #62cae5); }.catalog-shell .topbar a { color: #667085; text-decoration: none; }.catalog-shell .topbar-divider { color: #c3cad5; }.catalog-shell .admin-label { color: #667085; font-size: 11px; }.catalog-shell .admin-label i { margin-right: 5px; color: #2e37a4; }.catalog-shell .page-content { max-width: 1600px; margin: 0 auto; padding: 30px 32px 24px; }.catalog-shell .page-title { margin: 0 0 4px; color: var(--rutto-page-title, #451868); font-size: 23px; font-weight: 700; }.catalog-shell .page-subtitle { margin: 0; color: #667085; font-size: 13px; }
+.catalog-shell .card { border: 1px solid #e9edf4; border-radius: 7px; box-shadow: 0 1px 2px rgb(16 24 40 / 3%); }
+.rutto-app-shell .app-sidebar { transition: width .18s ease; overflow-x: hidden; }
+.rutto-app-shell .sidebar-caption { padding: 0 8px 7px; color: #667085; font-size: 10px; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
+.rutto-app-shell .secondary-caption { margin: 14px 0 4px; }
+.rutto-app-shell .side-link { min-height: 29px; gap: 8px; margin-left: 8px; padding: 0 8px; border-radius: 5px; font-size: 11.5px; }
+.rutto-app-shell .side-link > i { width: 14px; font-size: 13px; }
+.rutto-app-shell .side-link.active { background: #eef0fb; color: #2e37a4; font-weight: 600; }
+.rutto-app-shell .sidebar-logo { position: relative; display: flex; width: calc(100% + 2px); height: 55px; align-items: center; justify-content: flex-start; margin: 0 0 28px -2px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.rutto-app-shell .sidebar-logo img { display: block; width: 148px; max-width: calc(100% - 34px); height: auto; object-fit: contain; }
+.rutto-app-shell .sidebar-toggle-arrow { position: absolute; top: 50%; right: 2px; display: grid; width: 20px; height: 20px; place-items: center; transform: translateY(-50%); border-radius: 50%; background: #f5f7fb; color: #451868; font-size: 12px; }
+.rutto-app-shell .sidebar-logo img.brand-logo-compact { width: 50px; max-width: none; height: 50px; object-fit: contain; }
+.rutto-app-shell .sidebar-toggle-arrow.arrow-hidden { display: none; }
+.rutto-app-shell.mini-sidebar .app-sidebar { width: 70px; padding-inline: 10px; }
+.rutto-app-shell.mini-sidebar .app-main { margin-left: 70px; transition: margin-left .18s ease; }
+.rutto-app-shell.mini-sidebar .sidebar-caption,
+.rutto-app-shell.mini-sidebar .side-link span,
+.rutto-app-shell.mini-sidebar .sidebar-foot { display: none; }
+.rutto-app-shell.mini-sidebar .sidebar-logo { justify-content: center; margin-inline: 0; padding: 0; }
+.rutto-app-shell.mini-sidebar .side-link { justify-content: center; margin-left: 0; padding-inline: 0; }
+.rutto-app-shell.mini-sidebar.expand-menu .app-sidebar { width: 220px; overflow: visible; box-shadow: 4px 0 12px rgb(16 24 40 / 8%); }
+.rutto-app-shell.mini-sidebar.expand-menu .app-main { margin-left: 220px; }
+.rutto-app-shell.mini-sidebar.expand-menu .sidebar-caption,
+.rutto-app-shell.mini-sidebar.expand-menu .side-link span,
+.rutto-app-shell.mini-sidebar.expand-menu .sidebar-foot { display: block; }
+.rutto-app-shell.mini-sidebar.expand-menu .sidebar-logo { width: 100%; justify-content: flex-start; margin: 0 0 28px; padding-left: 0; }
+.rutto-app-shell.mini-sidebar.expand-menu .sidebar-logo img { width: 148px; max-height: none; }
+.rutto-app-shell.mini-sidebar.expand-menu .side-link { justify-content: flex-start; margin-left: 8px; padding-inline: 8px; }
+.rutto-app-shell .profile-dropdown { position: relative; }
+.rutto-app-shell .profile-dropdown .topbar-link { display: flex; width: 32px; height: 32px; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.rutto-app-shell .profile-dropdown .topbar-link img { display: block; width: 32px; height: 32px; object-fit: cover; }
+.rutto-app-shell .profile-dropdown .drop-arrow-none::after { display: none; content: none; }
+.rutto-app-shell .profile-dropdown .dropdown-menu-md { width: 250px; z-index: 20; }
+.rutto-app-shell .profile-dropdown .dropdown-menu .dropdown-item { width: 100%; border: 0; border-radius: .3rem; background: transparent; font-size: 14px; padding: .4rem .9375rem; text-align: left; }
+.rutto-app-shell .profile-dropdown .dropdown-item i { font-size: 1.0625rem; vertical-align: middle; }
+@media (max-width: 991.98px) { .catalog-shell .app-sidebar { position: static; width: auto; height: auto; padding: 10px 14px; flex-direction: row; align-items: center; gap: 8px; overflow-x: auto; border-right: 0; border-bottom: 1px solid #e9edf4; }.catalog-shell .brand { flex: 0 0 auto; height: 36px; margin: 0 12px 0 0; }.catalog-shell .brand img { width: 112px; }.catalog-shell .sidebar-caption, .catalog-shell .sidebar-foot { display: none; }.catalog-shell .side-link { flex: 0 0 auto; min-height: 36px; padding: 0 9px; font-size: 11px; }.catalog-shell .app-main { margin-left: 0; }.catalog-shell .topbar { height: 56px; padding: 0 16px; }.catalog-shell .page-content { padding: 20px 16px; } }
+@media (max-width: 575.98px) { .catalog-shell .topbar { padding-inline: 12px; }.catalog-shell .page-content { padding: 18px 12px; }.catalog-shell .page-title { font-size: 20px; } }
+
+@media (max-width: 991.98px) {
+  .rutto-app-shell .app-sidebar,
+  .rutto-app-shell:not(.mini-sidebar) .app-sidebar,
+  .rutto-app-shell.mini-sidebar .app-sidebar,
+  .rutto-app-shell.mini-sidebar.expand-menu .app-sidebar {
+    position: static;
+    inset: auto;
+    width: 100%;
+    max-width: 100%;
+    height: 56px;
+    min-height: 56px;
+    box-sizing: border-box;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px 10px;
+    border-right: 0;
+    border-bottom: 1px solid #e9edf4;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  .rutto-app-shell.mini-sidebar .app-sidebar::-webkit-scrollbar,
+  .rutto-app-shell.mini-sidebar.expand-menu .app-sidebar::-webkit-scrollbar { display: none; }
+  .rutto-app-shell.mini-sidebar .app-main,
+  .rutto-app-shell.mini-sidebar.expand-menu .app-main { margin-left: 0; }
+  .rutto-app-shell.mini-sidebar .side-link span,
+  .rutto-app-shell.mini-sidebar.expand-menu .side-link span { display: inline; }
+  .rutto-app-shell.mini-sidebar .sidebar-foot,
+  .rutto-app-shell.mini-sidebar.expand-menu .sidebar-foot { display: none; }
+  .rutto-app-shell.mini-sidebar .side-link,
+  .rutto-app-shell.mini-sidebar.expand-menu .side-link { justify-content: flex-start; margin-left: 0; padding-inline: 9px; }
+  .rutto-app-shell.mini-sidebar .brand,
+  .rutto-app-shell:not(.mini-sidebar) .brand,
+  .rutto-app-shell.mini-sidebar.expand-menu .brand { width: 112px; justify-content: flex-start; margin: 0 5px 0 0; }
+  .rutto-app-shell.mini-sidebar .brand img,
+  .rutto-app-shell:not(.mini-sidebar) .brand img,
+  .rutto-app-shell.mini-sidebar.expand-menu .brand img { width: 84px; max-width: none; max-height: 34px; }
+  .rutto-app-shell:not(.mini-sidebar) .sidebar-logo,
+  .rutto-app-shell.mini-sidebar .sidebar-logo,
+  .rutto-app-shell.mini-sidebar.expand-menu .sidebar-logo {
+    flex: 0 0 112px;
+    width: 112px;
+    min-width: 112px;
+    height: 36px;
+    margin: 0 5px 0 0;
+    padding: 0;
+  }
+  .rutto-app-shell:not(.mini-sidebar) .sidebar-logo img.brand-logo-compact,
+  .rutto-app-shell.mini-sidebar .sidebar-logo img.brand-logo-compact,
+  .rutto-app-shell.mini-sidebar.expand-menu .sidebar-logo img.brand-logo-compact {
+    width: 36px;
+    max-width: none;
+    height: 36px;
+  }
+  .rutto-app-shell:not(.mini-sidebar) .sidebar-toggle-arrow,
+  .rutto-app-shell.mini-sidebar .sidebar-toggle-arrow,
+  .rutto-app-shell.mini-sidebar.expand-menu .sidebar-toggle-arrow { right: 0; width: 18px; height: 18px; }
+  .rutto-app-shell:not(.mini-sidebar) .side-link,
+  .rutto-app-shell.mini-sidebar .side-link,
+  .rutto-app-shell.mini-sidebar.expand-menu .side-link {
+    flex: 0 0 auto;
+    min-width: max-content;
+    margin-left: 0;
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "date": "2026-12-15T03:50:07.280Z",
+  "scope": "Real Google Maps/Places in Angular UI; synthetic session/catalog responses intercepted locally; no backend authentication or DB mutation tested",
+  "results": [
+    {
+      "name": "Cold first Add loads real Google map and search",
+      "result": "PASS",
+      "detail": {
+        "load": "ready",
+        "error": "",
+        "search": "",
+        "lat": null,
+        "lng": null,
+        "marker": false,
+        "markerLat": null,
+        "markerLng": null,
+        "autocomplete": true,
+        "scripts": 1
+      }
+    },
+    {
+      "name": "Map click updates both coordinate fields and marker",
+      "result": "PASS",
+      "detail": {
+        "load": "ready",
+        "error": "",
+        "search": "",
+        "lat": 17.975397,
+        "lng": -102.2227,
+        "marker": true,
+        "markerLat": 17.975397,
+        "markerLng": -102.2227,
+        "autocomplete": true,
+        "scripts": 1
+      }
+    },
+    {
+      "name": "Drag marker updates both coordinate fields",
+      "result": "PASS",
+      "detail": {
+        "load": "ready",
+        "error": "",
+        "search": "",
+        "lat": 18.002217,
+        "lng": -102.165022,
+        "marker": true,
+        "markerLat": 18.002217,
+        "markerLng": -102.165022,
+        "autocomplete": true,
+        "scripts": 1
+      }
+    },
+    {
+      "name": "Manual Lázaro Cárdenas coordinates synchronize marker",
+      "result": "PASS",
+      "detail": {
+        "load": "ready",
+        "error": "",
+        "search": "",
+        "lat": 17.962334,
+        "lng": -102.197981,
+        "marker": true,
+        "markerLat": 17.962334,
+        "markerLng": -102.197981,
+        "autocomplete": true,
+        "scripts": 1
+      }
+    },
+    {
+      "name": "Search public Lázaro Cárdenas address returns and selects suggestion",
+      "result": "PASS",
+      "detail": {
+        "load": "ready",
+        "error": "",
+        "search": "",
+        "lat": 17.956765,
+        "lng": -102.194348,
+        "marker": true,
+        "markerLat": 17.956765,
+        "markerLng": -102.194348,
+        "autocomplete": true,
+        "scripts": 1
+      }
+    },
+    {
+      "name": "Edit retains persisted synthetic coordinates and pin",
+      "result": "PASS",
+      "detail": {
+        "load": "ready",
+        "error": "",
+        "search": "",
+        "lat": 17.962334,
+        "lng": -102.197981,
+        "marker": true,
+        "markerLat": 17.962334,
+        "markerLng": -102.197981,
+        "autocomplete": true,
+        "scripts": 1
+      }
+    },
+    {
+      "name": "Reopen Add at 390×844 resets coordinates and remains usable",
+      "result": "PASS",
+      "detail": {
+        "load": "ready",
+        "error": "",
+        "search": "",
+        "lat": null,
+        "lng": null,
+        "marker": false,
+        "markerLat": null,
+        "markerLng": null,
+        "autocomplete": true,
+        "scripts": 1,
+        "width": 390,
+        "document": 390,
+        "modal": 374
+      }
+    },
+    {
+      "name": "Blocked SDK shows fallback; manual coordinates stay editable",
+      "result": "PASS",
+      "detail": {
+        "load": "unavailable",
+        "error": "El mapa no está disponible. Puedes capturar las coordenadas manualmente.",
+        "search": "",
+        "lat": 17.962334,
+        "lng": -102.197981,
+        "marker": false,
+        "markerLat": null,
+        "markerLng": null,
+        "autocomplete": false,
+        "scripts": 0
+      }
+    },
+    {
+      "name": "Retry after failed SDK load recovers without refreshing page",
+      "result": "PASS",
+      "detail": {
+        "load": "ready",
+        "error": "",
+        "search": "",
+        "lat": null,
+        "lng": null,
+        "marker": false,
+        "markerLat": null,
+        "markerLng": null,
+        "autocomplete": true,
+        "scripts": 1
+      }
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: net::ERR_FAILED"
+  ],
+  "mutations": 0
+}

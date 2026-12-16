@@ -1,0 +1,80 @@
+<div class="rutto-app-shell" [class.mini-sidebar]="shell.sidebarCollapsed()" [class.expand-menu]="shell.sidebarCollapsed() && shell.sidebarHovered()" (click)="shell.closeProfileMenu()">
+  <aside class="app-sidebar" (mouseenter)="shell.expandSidebarOnHover()" (mouseleave)="shell.collapseSidebarOnLeave()">
+    <button class="brand sidebar-logo" type="button" [attr.aria-expanded]="!shell.sidebarCollapsed()" [attr.aria-label]="shell.sidebarCollapsed() ? 'Expandir menú' : 'Contraer menú'" (click)="shell.toggleSidebar()">
+      <img [src]="shell.sidebarCollapsed() && !shell.sidebarHovered() ? 'assets/img/branding/rutto2.png' : 'assets/img/branding/rutto.png'" [class.brand-logo-compact]="shell.sidebarCollapsed() && !shell.sidebarHovered()" alt="RUTTO" />
+      <i class="sidebar-toggle-arrow ti" [class.ti-arrow-left]="!shell.sidebarCollapsed()" [class.ti-arrow-right]="shell.sidebarCollapsed() && shell.sidebarHovered()" [class.arrow-hidden]="shell.sidebarCollapsed() && !shell.sidebarHovered()" aria-hidden="true"></i>
+    </button>
+    
+    <div class="sidebar-caption">MENÚ PRINCIPAL</div><a class="side-link active" routerLink="/principal"><i class="ti ti-layout-dashboard" aria-hidden="true"></i><span>Panel Operativo</span></a>
+    <div class="sidebar-caption secondary-caption">1. PREPARAR OPERACIÓN</div>
+    <a class="side-link" routerLink="/catalogos/operadores-unidades"><i class="ti ti-briefcase-2" aria-hidden="true"></i><span>Operadores y Unidades</span></a>
+    <a class="side-link" routerLink="/catalogos/ubicaciones-rutas"><i class="ti ti-route" aria-hidden="true"></i><span>Ubicaciones y Rutas</span></a>
+  </aside>
+
+  <main class="app-main">
+    <header class="topbar">
+      <div><strong>Panel Operativo</strong></div>
+      <div class="dropdown profile-dropdown ms-auto" (click)="$event.stopPropagation()">
+        <button class="topbar-link dropdown-toggle drop-arrow-none" type="button" aria-haspopup="menu" [attr.aria-expanded]="shell.profileMenuOpen()" aria-label="Abrir menú de perfil" (click)="shell.toggleProfileMenu($event)" (keydown.escape)="shell.closeProfileMenu()">
+          <img src="assets/img/branding/menu.png" width="32" height="32" class="rounded-circle d-flex" alt="" />
+        </button>
+        @if (shell.profileMenuOpen()) {
+          <div class="dropdown-menu dropdown-menu-end dropdown-menu-md p-2 show" data-bs-popper="static" role="menu">
+            <div class="pt-2 mt-2 border-top">
+              <button class="dropdown-item text-danger" type="button" role="menuitem" (click)="shell.logout()">
+                <i class="ti ti-logout me-1 fs-17 align-middle" aria-hidden="true"></i>
+                <span class="align-middle">Cerrar sesión</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </header>
+
+    <div class="page-content">
+      <div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-4">
+        <div><h1 class="page-title">Panel Operativo</h1><p class="page-subtitle">Transportes del Norte <span>·</span> CMP-001</p></div>
+        <div class="date-stamp"><i class="fa-regular fa-calendar"></i> 09 Dic 2026</div>
+      </div>
+
+      <section class="row g-3 mb-4" aria-label="Indicadores ilustrativos">
+        @for (metric of metrics; track metric.label) {
+          <div class="col-12 col-sm-6 col-xl-3">
+            <article class="card metric-card h-100"><div class="card-body">
+              <div class="d-flex align-items-center justify-content-between mb-3"><span class="metric-label">{{ metric.label }}</span><span class="metric-icon {{ metric.tone }}"><i class="fa-solid {{ metric.icon }}"></i></span></div>
+              <div class="metric-value">{{ metric.value }}</div><div class="metric-note">{{ metric.note }}</div>
+            </div></article>
+          </div>
+        }
+      </section>
+
+      <section class="row g-3 mb-4">
+        <div class="col-12 col-xl-7"><article class="card h-100">
+          <div class="card-header bg-white d-flex align-items-start justify-content-between gap-2"><div><h2 class="card-title">Cumplimiento de viajes</h2><p class="card-subtitle">Comparativa semanal · Últimos 7 días</p></div><span class="period-pill">Últimos 7 días <i class="fa-solid fa-chevron-down"></i></span></div>
+          <div class="card-body chart-body"><div class="chart-summary"><strong>186</strong><span>Total de viajes</span><span class="legend-item"><i class="legend-dot scheduled"></i>Programados</span><span class="legend-item"><i class="legend-dot actual"></i>En tiempo</span></div>
+            <div class="chart" role="img" aria-label="Comparativa semanal ficticia de viajes programados contra duración real">
+              @for (item of days; track item.day) { <div class="chart-column"><div class="bars"><span class="bar scheduled" [style.height.%]="item.scheduled"></span><span class="bar actual" [style.height.%]="item.actual"></span></div><span class="chart-day">{{ item.day }}</span></div> }
+            </div>
+            <div class="chart-totals"><span><i class="legend-dot success-dot"></i>158 En tiempo</span><span><i class="legend-dot warning-dot"></i>21 Con retraso</span><span><i class="legend-dot muted-dot"></i>7 Cancelados</span></div>
+          </div>
+        </article></div>
+        <div class="col-12 col-xl-5"><article class="card h-100">
+          <div class="card-header bg-white"><h2 class="card-title">Accesos de catálogo</h2><p class="card-subtitle">Administración de datos operativos</p></div>
+          <div class="card-body catalog-shortcuts">
+            <a routerLink="/catalogos/operadores-unidades" class="shortcut"><span class="shortcut-icon"><i class="fa-solid fa-users"></i></span><span><b>Operadores y Unidades</b><small>Consultar y administrar catálogos</small></span><i class="fa-solid fa-arrow-right"></i></a>
+            <a routerLink="/catalogos/ubicaciones-rutas" class="shortcut"><span class="shortcut-icon teal"><i class="fa-solid fa-map-location-dot"></i></span><span><b>Ubicaciones y Rutas</b><small>Consultar y administrar catálogos</small></span><i class="fa-solid fa-arrow-right"></i></a>
+            <div class="catalog-note"><i class="fa-regular fa-circle-info"></i> Los valores del panel son ilustrativos.</div>
+          </div>
+        </article></div>
+      </section>
+
+      <section class="row g-3">
+        <div class="col-12 col-xl-7"><article class="card"><div class="card-header bg-white d-flex justify-content-between align-items-center"><div><h2 class="card-title">Viajes recientes</h2><p class="card-subtitle">Resumen demostrativo</p></div><button class="btn btn-sm btn-light" type="button" disabled>Ver todos</button></div>
+          <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Viaje</th><th>Ruta</th><th>Operador / Unidad</th><th>Estado</th></tr></thead><tbody>@for (trip of trips; track trip.code) {<tr><td><b>{{ trip.code }}</b><small>{{ trip.phase }}</small></td><td>{{ trip.route }}<small>{{ trip.routeCode }}</small></td><td>{{ trip.operator }}<small>{{ trip.unit }}</small></td><td><span class="status {{ trip.tone }}">{{ trip.state }}</span></td></tr>}</tbody></table></div>
+        </article></div>
+        <div class="col-12 col-xl-5"><article class="card h-100"><div class="card-header bg-white"><h2 class="card-title">Eventos recientes</h2><p class="card-subtitle">Actividad ilustrativa · 09 Dic</p></div><div class="card-body event-list">@for (event of events; track event.code) {<div class="event-row"><span class="event-icon"><i class="fa-solid {{ event.icon }}"></i></span><div><b>{{ event.code }}</b><small>{{ event.detail }}</small><p>{{ event.event }}</p><time>{{ event.place }}</time></div></div>}</div></article></div>
+      </section>
+      <footer class="page-foot">Contenido demostrativo con datos ficticios · No representa información operativa en tiempo real.</footer>
+    </div>
+  </main>
+</div>

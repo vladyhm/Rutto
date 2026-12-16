@@ -1,0 +1,20 @@
+:root {
+  --rutto-header-bg: #451868;
+  --rutto-screen-title: #62cae5;
+  --rutto-page-title: #451868;
+}
+
+.rutto-app-shell .topbar {
+  border-bottom-color: var(--rutto-header-bg, #451868);
+  background-color: var(--rutto-header-bg, #451868);
+  color: var(--rutto-screen-title, #62cae5);
+}
+
+.rutto-app-shell .topbar > div:first-child strong,
+.rutto-app-shell .page-content .page-title {
+  color: var(--rutto-screen-title, #62cae5);
+}
+
+.rutto-app-shell .page-content .page-title {
+  color: var(--rutto-page-title, #451868);
+}

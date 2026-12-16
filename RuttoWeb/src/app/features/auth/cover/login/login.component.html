@@ -1,0 +1,138 @@
+<div class="main-wrapper auth-bg position-relative overflow-hidden rutto-login">
+  <div class="container-fluid position-relative z-1">
+    <main class="w-100 overflow-hidden position-relative flex-wrap d-block vh-100 bg-white">
+      <div class="row h-100 mx-0">
+        <div class="col-lg-6 p-0">
+          <aside class="login-backgrounds login-covers d-none d-lg-flex flex-column align-items-center h-100">
+            <img
+              class="rutto-logo img-fluid"
+              src="assets/img/branding/rutto.png"
+              alt="RUTTO"
+              width="258"
+              height="127"
+            />
+            <div class="authen-head w-100">
+              <h1 class="fw-bold mb-0">Todo en orden. Todo en movimiento</h1>
+              <p class="mb-0">
+                La tecnología para llevar tu operación más lejos, con soluciones que
+                evolucionan al ritmo de tu negocio.
+              </p>
+            </div>
+          </aside>
+        </div>
+
+        <div class="col-lg-6 col-md-12 col-sm-12">
+          <div class="row justify-content-center align-items-center overflow-auto flex-wrap vh-100">
+            <div class="col-md-8 mx-auto login-form-content">
+              <form
+                #loginForm="ngForm"
+                class="d-flex justify-content-center align-items-center"
+                (ngSubmit)="submitCredentials(loginForm)"
+                aria-label="Inicio de sesión"
+                novalidate
+              >
+                <div class="d-flex flex-column justify-content-lg-center p-4 p-lg-0 pb-0 flex-fill">
+                  <div class="d-lg-none login-mobile-brand mb-4 text-center">
+                    <img class="rutto-logo img-fluid" src="assets/img/branding/rutto.png" alt="RUTTO" />
+                  </div>
+                  <section class="card border-1 p-lg-3 shadow-md rounded-3 m-0">
+                    <div class="card-body">
+                      <header class="text-center mb-4">
+                        <h2 class="mb-1 fw-bold">Iniciar sesión</h2>
+                        <p class="mb-0">
+                          Ingresa tus credenciales para acceder al panel web de operaciones
+                        </p>
+                      </header>
+
+                      <div class="mb-3">
+                        <label class="form-label" for="username">Correo electrónico o usuario</label>
+                        <div class="input-group">
+                          <span class="input-group-text border-end-0 bg-white" aria-hidden="true">
+                            <i class="fa-regular fa-envelope"></i>
+                          </span>
+                          <input
+                            class="form-control border-start-0 ps-0"
+                            id="username"
+                            name="username"
+                            type="text"
+                            autocomplete="username"
+                            placeholder="Correo electrónico o usuario"
+                            required
+                            [ngModel]="username()"
+                            (ngModelChange)="username.set($event)"
+                            [disabled]="submitting()"
+                          />
+                        </div>
+                      </div>
+
+                      <div class="mb-3">
+                        <label class="form-label" for="password">Contraseña</label>
+                        <div class="input-group">
+                          <span class="input-group-text bg-white border-end-0" aria-hidden="true">
+                            <i class="fa-solid fa-lock"></i>
+                          </span>
+                          <input
+                            class="form-control border-start-0 ps-0"
+                            id="password"
+                            name="password"
+                            type="password"
+                            autocomplete="current-password"
+                            placeholder="Ingresa tu contraseña"
+                            required
+                            [ngModel]="password()"
+                            (ngModelChange)="password.set($event)"
+                            [disabled]="submitting()"
+                          />
+                        </div>
+                      </div>
+
+                      <div class="d-flex align-items-center mb-4">
+                        <div class="form-check form-check-md mb-0">
+                          <input
+                            class="form-check-input"
+                            id="remember_me"
+                            name="rememberSession"
+                            type="checkbox"
+                            [ngModel]="rememberSession()"
+                            (ngModelChange)="rememberSession.set($event)"
+                            [disabled]="submitting()"
+                          />
+                          <label class="form-check-label mt-0" for="remember_me">
+                            Mantener sesión iniciada
+                          </label>
+                        </div>
+                      </div>
+
+                      <div class="mb-3">
+                        <button class="btn bg-primary text-white w-100" type="submit" [disabled]="submitting()">
+                          Entrar al panel operativo
+                        </button>
+                      </div>
+
+                      @if (errorMessage()) {
+                        <p class="login-error" role="alert" aria-live="polite">{{ errorMessage() }}</p>
+                      }
+
+                      <div class="d-flex flex-column align-items-center">
+                        @if (googlePreparing()) {
+                          <span class="google-login-status" role="status">Conectando con Google…</span>
+                        }
+                        <div #googleButtonHost class="google-login-host" aria-label="Iniciar sesión con Google"></div>
+                        @if (errorMessage() && !googleRetryRequiresReload() && !googlePreparing()) {
+                          <button class="btn btn-link btn-sm mt-1" type="button" (click)="prepareGoogleButton()">Reintentar con Google</button>
+                        }
+                        @if (errorMessage() && googleRetryRequiresReload()) {
+                          <button class="btn btn-link btn-sm mt-1" type="button" (click)="reloadForGoogleRetry()">Recargar para reintentar</button>
+                        }
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>

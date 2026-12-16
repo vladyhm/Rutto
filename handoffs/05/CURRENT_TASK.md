@@ -1,0 +1,25 @@
+# Seguimiento — SPEC 05 / Captura de coordenadas con Google Maps
+
+Estado formal: IN_DEVELOPMENT · Nivel: L2 · Corte: 2026-12-14, America/Mexico_City  
+Autorización: el PO indicó «Adelante con el desarrollo». Solo DEV en RuttoWeb; no API, DB, SP, datos persistentes ni producción. La clave de navegador está en SECRET y no debe exponerse. No cambiar configuración Google Cloud sin autorización nueva.  
+Candidata: fuente en `/Volumes/Proyectos/Rutto/RuttoWeb`; componente TS SHA-256 `d2d3c14c55ea3e967ec2d5ab63aef6ae6916fb272453894bda291808ba7d64cc`. Servidor local `http://localhost:4200` recompiló y sirvió la corrección para el smoke real de Maps/Places en Chromium. Primera apertura, búsqueda, clic, arrastre, edición sintética, reapertura, móvil y recuperación de fallo: PASS Developer. Build CLI completo pendiente (Node abortó un intento con código 134). Sin QA independiente ni persistencia real comprobadas para esta candidata.  
+Fuentes: `specs/005-google-maps-location-picker/` y `handoffs/05/DEV_REPORT.md`.
+
+| Referencia | Siguiente acción | Responsable | Estado del trabajo | Dependencia y condición de salida | Evidencia y siguiente responsable | Acción manual del Product Owner |
+|---|---|---|---|---|---|---|
+| T001 · Preflight DEV/Google | Confirmar límites de consumo, alertas/cuotas y preflight restante sin cambiar Cloud | Developer | PARTIAL | Clave presente y configuración/API declaradas por PO; no se confirmó alerta/cuota de consumo | `DEV_REPORT.md` saneado → Developer | Sí, confirmar/capturar límites de consumo de `RuttoWebMaps` si la consola no está disponible |
+| T007 · Persistencia existente | Verificar guardado y refresco real del listado | Developer | PENDIENTE | El mapa/edición están comprobados con catálogo sintético interceptado; falta sesión ADMIN sintética y lectura persistida por API DEV | Evidencia de smoke en `DEV_REPORT.md` → Tester | No |
+| T008, T012, T014 · Smoke y conciliación Developer | Completar build CLI y regresión de guardado/negativos del SPEC | Developer | PARCIAL | Nueve casos de interacción del mapa PASS; no equivalen a persistencia, build CLI ni QA independiente. SDK real y capturas disponibles | `evidence/map-smoke.json` y `DEV_REPORT.md` → Tester | No para diagnóstico de compilación/guardado; no cambiar Cloud |
+| T009, T013 · QA L2 independiente | Ejecutar matriz de aceptación y responsive en 390×844 y 1440×900 | Tester | PENDIENTE | Requiere candidata identificada y smoke Developer | `TEST_REPORT.md` y `QA_COVERAGE.md` → Coordinator | No |
+| T015 · Preparar cierre | Conciliar QA y pedir decisión de cierre | Coordinator / PO (Vladimir) | PENDIENTE | No se permite `READY_TO_CLOSE` sin QA L2 PASS ni `CLOSED` sin orden explícita | Tabla actualizada → PO | Sí, aprobar cierre cuando existan evidencias |
+
+**Orden vigente:** Developer debe completar el build CLI y las pruebas restantes de persistencia/negativos por API existente, registrar sus límites y entregar la candidata a Tester; conservar los nueve PASS del smoke real del mapa y la falta de ejecución propia en Safari.
+
+**Pie de seguimiento:** estado IN_DEVELOPMENT; no desplegar ni modificar API/DB/Google Cloud. QA independiente no se sustituye por `tsc` ni por HTTP 200.
+
+## Historial
+
+- 2026-12-14: Se documentó SPEC05 desde decisiones ya dadas por PO; CLARIFY no necesitó preguntas adicionales. Se generaron plan, investigación, modelo, contrato UI, quickstart y lista de tareas; ANALYZE pendiente de ejecución de solo lectura. Ningún código, API, DB, configuración de Google Cloud o dato fue cambiado.
+- 2026-12-14: El PO autorizó «Adelante con el desarrollo». Se implementó configuración local DEV, carga diferida, buscador Places (New), mapa/pin y captura manual. `prestart` y `tsc --noEmit` PASS. Build Angular completo no concluyó desde SMB; no se emitió llamada Maps/Places porque cuotas/alertas no fueron confirmadas y Safari/Admin no estuvo disponible en la sesión. Implementación fuente sin declarar candidata operativa; se entregó DEV_REPORT y QA queda pendiente.
+- 2026-12-14: El PO reportó que “Agregar ubicación” sigue mostrando el mapa como no disponible; su captura muestra el panel de error y los campos manuales. Developer desacopló Maps base de Places y del marcador, difirió la creación del pin y centró el alta en Lázaro Cárdenas. TypeScript y análisis de plantilla PASS; el servidor local sirve la candidata actual. La vista real en Safari y Google runtime aún deben verificarse; no elevar a resuelto.
+- 2026-12-14, 21:50: Ante otro fallo reportado, Developer reprodujo el defecto con Google real: `script.onload` llegaba antes de disponer de `importLibrary`. Se cambió a callback de disponibilidad, con limpieza y reintento. Nueve casos de smoke del mapa PASS en Chromium, con autenticación/catálogo sintéticos interceptados localmente, sin escrituras de API/DB. Capturas de escritorio/móvil y resultados en `evidence/`. Safari no permite automatización; no se cambiaron sus preferencias. QA L2 y persistencia real siguen pendientes. Un build CLI terminó con código 134 de Node.

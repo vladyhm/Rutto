@@ -1,0 +1,258 @@
+.rutto-login {
+  color: #374151;
+  font-family: Inter, sans-serif;
+
+  > .container-fluid {
+    padding-inline: 0;
+  }
+
+  .login-backgrounds {
+    position: relative;
+    isolation: isolate;
+    gap: 15px;
+    overflow: clip;
+    padding: 48px 32px;
+    --login-sky: linear-gradient(
+      120.32585050038857deg,
+      #69c7f7 0%,
+      #a5e0f1 50%,
+      rgb(2 132 199 / 78%) 100%
+    );
+    background-image: var(--login-sky);
+
+    &::after {
+      position: absolute;
+      z-index: -2;
+      width: 256px;
+      height: 256px;
+      border-radius: 50%;
+      filter: blur(64px);
+      pointer-events: none;
+      content: '';
+    }
+
+    &::after {
+      bottom: -64px;
+      left: -64px;
+      background-color: #0e938440;
+    }
+
+    .rutto-logo {
+      flex-shrink: 0;
+    }
+  }
+
+  .authen-head {
+    display: grid;
+    flex-shrink: 0;
+    gap: 16px;
+    text-align: center;
+  }
+
+  .authen-head h1 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .authen-head p {
+    font-size: 14px;
+    line-height: 21px;
+  }
+
+  .rutto-logo {
+    display: block;
+    width: min(310px, 100%);
+    height: auto;
+    margin-inline: auto;
+  }
+
+  .login-mobile-brand {
+    align-self: center;
+    width: min(310px, calc(100% + 20px));
+  }
+
+  .authen-head h1 {
+    color: #451868;
+  }
+
+  .card-body h2 {
+    color: #451868;
+  }
+
+  .card-body h2 {
+    font-size: 20px;
+    line-height: 1.1;
+  }
+
+  .authen-head p {
+    color: #44299e;
+  }
+
+  .form-check-label {
+    color: #374151;
+  }
+
+  .form-label {
+    color: #451868;
+  }
+
+  .card-body header p {
+    color: #44299e;
+  }
+
+  .form-control,
+  .input-group-text,
+  .card {
+    border-color: #e5e7eb;
+  }
+
+  .form-control {
+    min-height: 42px;
+  }
+
+  .btn.bg-primary {
+    min-height: 43px;
+    border: 0;
+    background: linear-gradient(90deg, #451868 0%, #44299e 38%, #8c54fb 70%, #62cae5 100%);
+    color: #fff;
+  }
+
+  .btn.bg-primary:hover,
+  .btn.bg-primary:focus-visible {
+    color: #fff;
+    filter: brightness(0.97);
+  }
+
+  .login-or .span-or {
+    background: #fff;
+    color: #6a7486;
+    padding-inline: 12px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .google-login-host {
+    display: flex;
+    width: 56px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .google-login-host:empty {
+    display: none;
+  }
+
+  .google-login-status {
+    margin-bottom: 0.35rem;
+    color: #6a7486;
+    font-size: 0.75rem;
+  }
+
+  .login-error {
+    margin: 0 0 1rem;
+    color: #b42318;
+    font-size: 0.875rem;
+    text-align: center;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .rutto-login .col-lg-6 > .row {
+    align-content: center;
+  }
+}
+
+@media (min-width: 992px) {
+  .rutto-login {
+    .login-backgrounds {
+      --landscape-height: clamp(155px, calc(82vh - 345px), 690px);
+
+      background-image: var(--login-sky);
+      justify-content: flex-start;
+      padding-block-start: clamp(48px, 9vh, 112px);
+    }
+
+    .login-backgrounds .rutto-logo {
+      align-self: center;
+      width: min(250px, 100%);
+    }
+
+    .authen-head {
+      max-width: clamp(356px, 33vw, 490px);
+
+      &::before,
+      &::after {
+        position: absolute;
+        z-index: -1;
+        inset: auto 0 0;
+        height: var(--landscape-height);
+        background: url('/assets/img/branding/login-coastal-road-clean.png') center bottom / 100% 100% no-repeat;
+        mask-position: center bottom;
+        mask-size: 100% 100%;
+        mask-repeat: no-repeat;
+        pointer-events: none;
+        content: '';
+      }
+
+      &::before {
+        mask-image:
+          url('/assets/img/branding/login-coastal-ridge-mask.svg'),
+          url('/assets/img/branding/login-coastal-sky-cutout.png');
+        mask-composite: intersect;
+      }
+
+      &::after {
+        mask-image: url('/assets/img/branding/login-coastal-foliage-mask.png');
+      }
+    }
+  }
+}
+
+@media (min-width: 1440px) {
+  .rutto-login {
+    .login-backgrounds {
+      gap: 15px;
+      padding-block-start: clamp(48px, 9vh, 112px);
+    }
+
+    .login-backgrounds .rutto-logo {
+      width: min(250px, 100%);
+    }
+
+    .authen-head {
+      max-width: clamp(356px, 33vw, 490px);
+      gap: 16px;
+    }
+
+    .login-form-content {
+      width: min(100%, 514px);
+    }
+  }
+}
+
+
+@media (min-width: 992px) and (min-height: 560px) {
+  .rutto-login .login-backgrounds {
+    justify-content: safe flex-end;
+    padding-block-end: calc(
+      var(--landscape-height) * 0.81 + 32px + clamp(8px, 0.95vh, 12px) - clamp(0px, 5vw - 84px, 21px)
+    );
+  }
+}
+
+
+@media (min-width: 992px) and (max-height: 559px) {
+  .rutto-login {
+    .login-backgrounds {
+      gap: clamp(10px, 3vh, 18px);
+      padding-block: clamp(12px, 4vh, 24px);
+    }
+
+    .login-backgrounds .rutto-logo {
+      max-block-size: min(26vh, 120px);
+      object-fit: contain;
+    }
+  }
+}

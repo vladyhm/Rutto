@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 721 557" preserveAspectRatio="none">
+  <defs>
+    <filter id="soft-ridge" x="-10%" y="-15%" width="120%" height="130%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+  </defs>
+  <path fill="black" filter="url(#soft-ridge)" d="
+    M-35 22 L-4 22
+    C9 34 12 54 24 58
+    S42 68 54 67
+    L66 73 77 65 90 81 107 86 119 99 135 106 149 118
+    C162 121 167 130 184 134
+    S206 150 222 156
+    S246 168 265 174
+    S287 188 308 193
+    S334 207 355 213
+    S378 224 398 231
+    S425 241 445 247
+    S471 256 491 260
+    S516 268 537 272
+    S559 280 579 282
+    C596 279 611 273 629 271
+    S680 270 756 270
+    L756 592 H-35 Z"/>
+</svg>

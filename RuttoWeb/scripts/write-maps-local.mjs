@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectDirectory = resolve(scriptDirectory, '..');
-const secretsPath = resolve(projectDirectory, '../.secrets/Credenciales.env');
+const secretsPath = resolve(projectDirectory, '../secrets/Credenciales.env');
 const outputPath = resolve(projectDirectory, 'src/environments/maps-local.ts');
 let secretContent = '';
 try {

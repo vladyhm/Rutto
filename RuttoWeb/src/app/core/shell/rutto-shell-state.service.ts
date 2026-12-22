@@ -6,7 +6,7 @@ import { AuthSessionService } from '../auth/auth-session.service';
 
 @Injectable({ providedIn: 'root' })
 export class RuttoShellStateService {
-  readonly sidebarCollapsed = signal(true);
+  readonly sidebarCollapsed = signal(false);
   readonly sidebarHovered = signal(false);
   readonly profileMenuOpen = signal(false);
 

@@ -30,7 +30,7 @@ La documentación recomienda pedir solo los campos necesarios y vigilar cuotas/c
 - Proyecto Google Cloud: `RuttoWebMaps`.
 - APIs habilitadas: Maps JavaScript API y Places API (New).
 - Facturación: vinculada, según pantalla compartida por PO.
-- Key de browser: el valor está en `.secrets/Credenciales.env`, identificado como `#ID GOOGLEMAPS`; nunca copiarlo a estos documentos.
+- Key de browser: el valor está en `secrets/Credenciales.env`, identificado como `#ID GOOGLEMAPS`; nunca copiarlo a estos documentos.
 - Restricción de sitio observada: `localhost:4200`.
 - No se confirmó aquí el estado de cuotas/alertas, otros referentes ni uso efectivo/SKU; registrarlo sin cambiar configuración.
 

@@ -1,4 +1,6 @@
 :root {
+  /* Match the Angular reference template's 16 px body baseline. */
+  --pr-body-font-size: 0.875rem;
   --rutto-header-bg: #451868;
   --rutto-screen-title: #62cae5;
   --rutto-page-title: #451868;

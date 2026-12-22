@@ -10,13 +10,13 @@
 
 **Purpose**: Confirmar destino DEV, acceso seguro a la clave, APIs autorizadas y límites de gasto antes de iniciar consumo facturable.
 
-- [ ] T001 Confirmar aprobación formal del paquete SDD y ejecutar preflight DEV de API/DB existentes, Google Cloud `RuttoWebMaps`, Maps JavaScript API, Places API (New), billing, cuotas/alertas y referente `localhost:4200`; comprobar presencia de `#ID GOOGLEMAPS` sin imprimir su valor y registrar estado saneado en `handoffs/05/DEV_REPORT.md`.
+- [X] T001 Confirmar aprobación formal del paquete SDD y ejecutar preflight DEV de API/DB existentes, Google Cloud `RuttoWebMaps`, Maps JavaScript API, Places API (New), billing, cuotas/alertas y referente `localhost:4200`; comprobar presencia de `#ID GOOGLEMAPS` sin imprimir su valor y registrar estado saneado en `handoffs/05/DEV_REPORT.md`. Confirmación explícita del PO sobre configuración y controles DEV registrada en `CURRENT_TASK.md`; no se alteró Cloud.
 
 ## Phase 2: Base compartida
 
 **Purpose**: Preparar carga segura del mapa dentro del formulario existente sin alterar API/DB.
 
-- [X] T002 Preparar configuración DEV con file replacement en `RuttoWeb/angular.json` hacia `RuttoWeb/src/environments/environment.development.ts`; crear `RuttoWeb/scripts/write-maps-local.mjs` y `prestart` en `RuttoWeb/package.json` para leer la clave desde `.secrets/Credenciales.env` sin imprimirla, escribir `RuttoWeb/src/environments/maps-local.ts`, excluirlo en `RuttoWeb/.gitignore` y confirmar que `environment.ts`/production no lo importan; no versionar el valor.
+- [X] T002 Preparar configuración DEV con file replacement en `RuttoWeb/angular.json` hacia `RuttoWeb/src/environments/environment.development.ts`; crear `RuttoWeb/scripts/write-maps-local.mjs` y `prestart` en `RuttoWeb/package.json` para leer la clave desde `secrets/Credenciales.env` sin imprimirla, escribir `RuttoWeb/src/environments/maps-local.ts`, excluirla en `.gitignore` y confirmar que `environment.ts`/production no la importan; no versionar el valor.
 - [X] T003 Implementar carga diferida única de Maps JavaScript API y librerías maps/places/marker, mapa con `DEMO_MAP_ID` solo DEV y estados de inicialización/limpieza de listeners en `RuttoWeb/src/app/features/catalogs/locations-routes/locations-routes.component.ts`; cargar SDK solo desde formulario Ubicaciones y terminar loading en toda salida.
 
 ## Phase 3: User Story 1 - Buscar y anclar punto (Priority: P1) 🎯 MVP
@@ -28,7 +28,7 @@
 - [X] T004 [US1] Integrar el buscador Places Autocomplete (New), seleccionar solo ubicación/geometría necesaria y recentrar mapa/marcador al elegir resultado en `RuttoWeb/src/app/features/catalogs/locations-routes/locations-routes.component.ts` y `.html`.
 - [X] T005 [US1] Implementar clic en mapa, marcador arrastrable y sincronización atómica del punto con Latitud/Longitud redondeadas a seis decimales en `RuttoWeb/src/app/features/catalogs/locations-routes/locations-routes.component.ts` y `.html`.
 - [X] T006 [US1] Mostrar el mapa, control de búsqueda, pin y estados accesibles conforme a la plantilla Angular oficial y adaptar el modal sin desbordamiento en `RuttoWeb/src/app/features/catalogs/locations-routes/locations-routes.component.html` y `.scss`.
-- [ ] T007 [US1] Inicializar mapa/pin con coordenadas persistidas en modo edición y verificar validación/guardado/refresh usando el contrato actual sin cambios en `RuttoWeb/src/app/core/catalogs/rutto-catalog-api.service.ts` ni endpoints; corregir únicamente la integración UI en `RuttoWeb/src/app/features/catalogs/locations-routes/locations-routes.component.ts`.
+- [X] T007 [US1] Inicializar mapa/pin con coordenadas persistidas en modo edición y verificar validación/guardado/refresh usando el contrato actual sin cambios en `RuttoWeb/src/app/core/catalogs/rutto-catalog-api.service.ts` ni endpoints; corregir únicamente la integración UI en `RuttoWeb/src/app/features/catalogs/locations-routes/locations-routes.component.ts`. Smoke Developer Safari verificó coordenadas persistidas, PUT/list refresh y baja lógica; QA reporta discrepancia de render pendiente.
 - [ ] T008 [US1] Ejecutar Developer smoke para búsqueda, selección, clic, arrastre, edición inicial y persistencia/list refresh; registrar build, destino, viewport y evidencia saneada en `handoffs/05/DEV_REPORT.md`.
 - [ ] T009 [US1] Ejecutar QA independiente de búsqueda, selección, refino, seis decimales, edición y persistencia a 390×844 y 1440×900; registrar resultado por caso en `handoffs/05/TEST_REPORT.md` y `handoffs/05/QA_COVERAGE.md`.
 
@@ -45,8 +45,8 @@
 
 ## Phase 5: Cierre de verificación y handoff
 
-- [ ] T014 Confirmar con diff/preflight que no hubo cambios de API, DB, SP, datos ni producción; compilar Angular y conciliar tareas, riesgos de cuota y evidencias sin elevar QA Developer a QA Tester en `handoffs/05/CURRENT_TASK.md` y `handoffs/05/DEV_REPORT.md`.
-- [ ] T015 Solicitar decisión del PO sobre riesgo residual y cierre únicamente tras QA L2 PASS; actualizar estado permitido y tabla global en `handoffs/05/CURRENT_TASK.md`.
+- [X] T014 Confirmar con diff/preflight que no hubo cambios de contrato API, esquema/SP o producción; documentar únicamente fixtures sintéticos DEV usados para pruebas y su baja lógica, compilar Angular y conciliar tareas/riesgos sin elevar QA Developer a QA Tester en `handoffs/05/CURRENT_TASK.md` y `handoffs/05/DEV_REPORT.md`. Conciliación terminada; ver tabla global y riesgo aceptado por PO.
+- [X] T015 Registrar decisión del PO y cierre formal. El PO ordenó cerrar aceptando QA L2 parcial; los dictámenes Tester permanecen PARTIAL y no se marcan QA_PASSED. Ver `handoffs/05/CURRENT_TASK.md`.
 
 ## Dependencies & Execution Order
 
@@ -55,7 +55,7 @@
 - T004–T007 modifican el mismo componente/formulario y deben ejecutarse en secuencia para evitar conflictos. Ninguna tarea cambia el contrato CRUD ni el esquema.
 - T008 requiere T002–T007; T009 requiere smoke Developer y una candidata identificada.
 - T010–T011 se serializan después de T006 porque usan los mismos archivos de formulario; T012 requiere T010–T011; T013 requiere resultados Developer.
-- T014 requiere todas las tareas funcionales y QA. T015 requiere QA y decisión expresa de PO; no se registra `CLOSED` sin orden explícita.
+- T014 concilia resultados y riesgos; T015 solo permite `CLOSED` con orden expresa del PO. Si el PO acepta cerrar con QA parcial, registrar la excepción y conservar los dictámenes reales sin marcarlos QA_PASSED.
 
 ## Parallel Opportunities
 

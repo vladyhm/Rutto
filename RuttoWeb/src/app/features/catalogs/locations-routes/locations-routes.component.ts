@@ -17,7 +17,7 @@ import {
 
 type CatalogTab = 'ubicaciones' | 'rutas';
 interface LocationForm { nombre: string; tipo: string; latitud: number | null; longitud: number | null; activa: boolean; }
-interface RouteForm { codigo: string; origenId: string; destinoId: string; distancia: number | null; duracion: number | null; activa: boolean; }
+interface RouteForm { codigo: string; origenId: string; destinoId: string; activa: boolean; }
 type Coordinate = { lat: number; lng: number };
 type GoogleCoordinate = Coordinate | { lat(): number; lng(): number };
 interface GoogleMapsNamespace { importLibrary(name: 'maps' | 'places' | 'marker'): Promise<unknown>; }
@@ -58,6 +58,7 @@ export class LocationsRoutesComponent implements OnInit {
   locationKey = '';
   locationForm: LocationForm = this.emptyLocation();
   routeForm: RouteForm = this.emptyRoute();
+  routeEstimatePending = false;
   errorMessage = '';
   formError = '';
   mapLoadState: MapLoadState = 'idle';
@@ -86,6 +87,7 @@ export class LocationsRoutesComponent implements OnInit {
   };
   deactivateTarget: { id: string; label: string } | null = null;
   private loadSequence = 0;
+  private originalRouteEndpoints: { origenId: string; destinoId: string } | null = null;
 
   constructor(
     private readonly api: RuttoCatalogApiService,
@@ -133,7 +135,7 @@ export class LocationsRoutesComponent implements OnInit {
   }
 
   openCreate(): void {
-    this.editingId = null; this.locationKey = ''; this.locationForm = this.emptyLocation(); this.routeForm = this.emptyRoute(); this.formError = ''; this.mapErrorMessage = ''; this.mapSearchMessage = ''; this.coordinateValidationMessage = '';
+    this.editingId = null; this.originalRouteEndpoints = null; this.routeEstimatePending = false; this.locationKey = ''; this.locationForm = this.emptyLocation(); this.routeForm = this.emptyRoute(); this.formError = ''; this.mapErrorMessage = ''; this.mapSearchMessage = ''; this.coordinateValidationMessage = '';
   }
 
   editLocation(item: LocationRecord): void {
@@ -141,7 +143,11 @@ export class LocationsRoutesComponent implements OnInit {
   }
 
   editRoute(item: RouteRecord): void {
-    this.editingId = item.id; this.routeForm = { codigo: item.codigo, origenId: item.origenUbicacionId, destinoId: item.destinoUbicacionId, distancia: item.distanciaEstimadaKm, duracion: item.duracionEstimadaMinutos, activa: item.activa }; this.formError = '';
+    this.editingId = item.id;
+    this.originalRouteEndpoints = { origenId: item.origenUbicacionId, destinoId: item.destinoUbicacionId };
+    this.routeEstimatePending = false;
+    this.routeForm = { codigo: item.codigo, origenId: item.origenUbicacionId, destinoId: item.destinoUbicacionId, activa: item.activa };
+    this.formError = '';
   }
 
   save(): void {
@@ -149,12 +155,15 @@ export class LocationsRoutesComponent implements OnInit {
     if (this.tab === 'rutas' && this.routeForm.origenId === this.routeForm.destinoId) { this.formError = 'El origen y el destino deben ser distintos.'; return; }
     if (this.tab === 'ubicaciones' && !this.getLocationPoint()) { this.coordinateValidationMessage = 'Captura una latitud entre −90 y 90 y una longitud entre −180 y 180.'; this.formError = this.coordinateValidationMessage; return; }
     this.saving = true; this.formError = '';
+    this.routeEstimatePending = this.tab === 'rutas' && (!this.editingId
+      || this.originalRouteEndpoints?.origenId !== this.routeForm.origenId
+      || this.originalRouteEndpoints?.destinoId !== this.routeForm.destinoId);
     const payload = this.tab === 'ubicaciones'
       ? { nombre: this.locationForm.nombre.trim(), tipo: this.locationForm.tipo.trim(), latitud: Number(this.locationForm.latitud), longitud: Number(this.locationForm.longitud), ...(this.editingId ? { activa: this.locationForm.activa } : {}) }
-      : { codigoRuta: this.routeForm.codigo.trim(), origenUbicacionId: this.routeForm.origenId, destinoUbicacionId: this.routeForm.destinoId, distanciaEstimadaKm: this.routeForm.distancia === null || this.routeForm.distancia === undefined ? null : Number(this.routeForm.distancia), duracionEstimadaMinutos: this.routeForm.duracion === null || this.routeForm.duracion === undefined ? null : Number(this.routeForm.duracion), ...(this.editingId ? { activa: this.routeForm.activa } : {}) };
+      : { codigoRuta: this.routeForm.codigo.trim(), origenUbicacionId: this.routeForm.origenId, destinoUbicacionId: this.routeForm.destinoId, ...(this.editingId ? { activa: this.routeForm.activa } : {}) };
     const resource = this.tab;
     const request = this.editingId ? this.api.update(resource, this.editingId, payload) : this.api.create(resource, payload);
-    request.subscribe({ next: () => { this.saving = false; this.hideModal('locations-routes-modal'); this.load(); }, error: (error: unknown) => { this.saving = false; this.formError = this.safeError(error); this.changeDetector.markForCheck(); } });
+    request.subscribe({ next: () => { this.saving = false; this.routeEstimatePending = false; this.hideModal('locations-routes-modal'); this.load(); }, error: (error: unknown) => { this.saving = false; this.routeEstimatePending = false; this.formError = resource === 'rutas' ? this.safeRouteSaveError(error) : this.safeError(error); this.changeDetector.markForCheck(); } });
   }
 
   askDeactivate(item: LocationRecord | RouteRecord): void {
@@ -446,7 +455,7 @@ export class LocationsRoutesComponent implements OnInit {
   }
 
   private emptyLocation(): LocationForm { return { nombre: '', tipo: '', latitud: null, longitud: null, activa: true }; }
-  private emptyRoute(): RouteForm { return { codigo: '', origenId: '', destinoId: '', distancia: null, duracion: null, activa: true }; }
+  private emptyRoute(): RouteForm { return { codigo: '', origenId: '', destinoId: '', activa: true }; }
   private safeError(error: unknown): string {
     if (error instanceof TimeoutError) return 'El catálogo tardó demasiado en responder. Verifica la conexión e inténtalo de nuevo.';
     if (error instanceof HttpErrorResponse && error.status === 403) return 'Tu sesión no tiene permiso para administrar este catálogo.';
@@ -455,6 +464,10 @@ export class LocationsRoutesComponent implements OnInit {
     if (error instanceof HttpErrorResponse && error.status === 400) return 'Revisa los datos y confirma que las coordenadas y ubicaciones sean válidas.';
     if (error instanceof HttpErrorResponse && error.status === 403) return 'Tu sesión no tiene permiso para administrar este catálogo.';
     return 'No fue posible guardar los cambios. Verifica la conexión e inténtalo de nuevo.';
+  }
+  private safeRouteSaveError(error: unknown): string {
+    if (error instanceof HttpErrorResponse && error.status === 503) return 'No fue posible calcular y guardar la ruta. Revisa la conexión con el servicio de rutas e inténtalo de nuevo.';
+    return this.safeError(error);
   }
   private hideModal(id: string): void {
     const element = document.getElementById(id);

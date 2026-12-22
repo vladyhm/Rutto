@@ -1,0 +1,93 @@
+@use '../../catalogs/catalog-shared' as *;
+
+.operation-content { max-width: 1600px; }
+.operation-count { padding: 7px 12px; border-radius: 6px; background: #eef0ff; color: #3440a4; font-size: 14px; font-weight: 600; }
+.resource-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.resource-card { min-width: 0; overflow: hidden; }
+.resource-card .card-header { padding: 13px 14px 10px; border-bottom: 0; }
+.resource-heading { display: flex; align-items: center; gap: 10px; }
+.resource-heading h2 { margin: 0; color: #344054; font-size: 16px; font-weight: 600; }
+.resource-heading small { color: #98a2b3; font-size: 14px; }
+.resource-icon { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 7px; font-size: 15px; }
+.operator-icon { background: #eef0ff; color: #3943ad; }
+.route-icon { background: #e9f8f5; color: #15927c; }
+.unit-icon { background: #fff5e9; color: #b7791f; }
+.resource-search { display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 0 9px; border: 1px solid #e5e9f0; border-radius: 5px; color: #98a2b3; }
+.resource-search input { width: 100%; height: 33px; border: 0; outline: 0; color: #344054; font-size: 12px; }
+.resource-list { display: grid; max-height: 242px; gap: 5px; overflow-y: auto; padding: 0 9px 10px; }
+.resource-option { display: flex; min-width: 0; align-items: center; gap: 8px; padding: 8px; border: 1px solid #edf0f5; border-radius: 5px; background: #fff; color: #344054; text-align: left; cursor: grab; }
+.resource-option:hover, .resource-option:focus-visible { border-color: #aab0e5; background: #fafaff; outline: none; }
+.resource-option.cdk-drag-preview { box-sizing: border-box; border: 1px solid #c6caef; border-radius: 5px; background: #fff; box-shadow: 0 6px 20px rgb(16 24 40 / 14%); }
+.drag-grip { color: #98a2b3; font-size: 18px; line-height: 1; }
+.resource-copy { display: grid; min-width: 0; flex: 1; gap: 2px; }
+.resource-copy b { overflow: hidden; color: #344054; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.resource-copy small { overflow: hidden; color: #667085; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.availability-pill { flex: 0 0 auto; padding: 3px 6px; border-radius: 10px; background: #e9f7f0; color: #15805a; font-size: 14px; }
+.resource-empty { padding: 20px 8px; color: #98a2b3; font-size: 14px; text-align: center; }
+.assembly-card, .trips-card { overflow: hidden; }
+.assembly-card .card-header, .trips-card .card-header { padding: 14px 16px; }
+.assembly-card .card-title, .trips-card .card-title { margin: 0; color: #344054; font-size: 14px; font-weight: 600; }
+.assembly-card .card-subtitle, .trips-card .card-subtitle { margin: 3px 0 0; color: #667085; font-size: 14px; }
+.assembly-actions { display: flex; align-items: center; gap: 7px; }
+.schedule-field { display: flex; align-items: center; gap: 5px; color: #667085; }
+.schedule-field input, .schedule-summary input { min-height: 32px; padding: 5px 8px; border: 1px solid #e5e9f0; border-radius: 5px; color: #344054; font-size: 12px; }
+.assembly-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.assembly-slot { display: grid; min-height: 94px; align-content: start; gap: 8px; padding: 10px; border: 1px dashed #aab0e5; border-radius: 6px; background: #fafaff; }
+.assembly-slot.cdk-drop-list-dragging { background: #f0f1ff; }
+.assembly-slot.cdk-drop-list-receiving { border-style: solid; background: #f2fff9; }
+.slot-label { color: #667085; font-size: 14px; font-weight: 600; }
+.slot-placeholder { display: flex; align-items: center; gap: 7px; color: #98a2b3; font-size: 14px; }
+.slot-placeholder i { color: #424db4; font-size: 15px; }
+.slot-placeholder small { margin-left: auto; font-size: 14px; }
+.selected-resource { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px; border: 1px solid #e5e9f0; border-radius: 5px; background: #fff; }
+.selected-resource b, .selected-resource small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selected-resource b { color: #344054; font-size: 14px; }
+.selected-resource small { flex: 1; color: #667085; font-size: 14px; }
+.selected-resource button { border: 0; background: transparent; color: #98a2b3; font-size: 14px; }
+.schedule-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 13px; color: #667085; font-size: 14px; }
+.schedule-summary i { color: #3943ad; }
+.schedule-summary label { color: #475467; }
+.schedule-summary input { min-height: 29px; }
+.assembly-card .alert { margin: 12px 0 0; padding: 8px 10px; font-size: 14px; }
+.trip-tools { display: flex; align-items: center; gap: 7px; }
+.trip-tools input { width: 190px; font-size: 12px; }
+.trips-card .table { font-size: 14px; }
+.trips-card .table-mobile-hint { display: none; }
+.trips-card .mobile-cell-label { display: none; }
+.trips-card .table th { padding: 10px 13px; color: #98a2b3; font-size: 14px; }
+.trips-card .table td { padding: 10px 13px; color: #475467; font-size: 14px; }
+.trips-card .table td b, .trips-card .table td small { display: block; }
+.trips-card .table td b { color: #344054; font-size: 14px; }
+.trips-card .table td small { margin-top: 3px; color: #667085; font-size: 14px; }
+.status-pill { display: inline-flex; padding: 4px 8px; border-radius: 12px; background: #e9f7f0; color: #12845b; font-size: 14px; }
+.operation-loading { display: flex; min-height: 120px; align-items: center; justify-content: center; gap: 8px; color: #667085; font-size: 14px; }
+.empty-state { display: flex; min-height: 150px; flex-direction: column; align-items: center; justify-content: center; gap: 7px; color: #98a2b3; font-size: 14px; }
+.empty-state > i { font-size: 20px; }
+.empty-state b { color: #475467; }
+
+@media (max-width: 991.98px) {
+  .resource-grid { grid-template-columns: 1fr; }
+  .resource-list { max-height: 190px; }
+}
+
+@media (max-width: 575.98px) {
+  .trips-card .mobile-record-list > .table { display: block; width: 100%; min-width: 0; margin-bottom: 0; }
+  .trips-card .mobile-record-list > .table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .trips-card .mobile-record-list > .table tbody { display: grid; gap: 8px; padding: 8px 10px; }
+  .trips-card .mobile-record-list > .table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; border: 1px solid #e9edf4; border-radius: 6px; background: #fff; }
+  .trips-card .mobile-record-list > .table tbody td { display: grid; grid-template-columns: minmax(84px, 32%) minmax(0, 1fr); align-items: start; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #edf0f5; white-space: normal; overflow-wrap: anywhere; }
+  .trips-card .mobile-record-list > .table tbody td:last-child { border-bottom: 0; }
+  .trips-card .mobile-record-list > .table .mobile-cell-label { display: block; color: #667085; font-size: 14px; font-weight: 600; }
+  .trips-card .mobile-record-list > .table .status-pill { width: max-content; max-width: 100%; }
+  .trips-card .table-mobile-hint { display: block; margin: 0 12px 10px; color: #667085; font-size: 14px; }
+  .assembly-actions { width: 100%; flex-wrap: wrap; }
+  .schedule-field { flex: 1 1 100%; }
+  .schedule-field input { flex: 1; }
+  .assembly-actions .btn { flex: 1; }
+  .assembly-slots { grid-template-columns: 1fr; }
+  .assembly-slot { min-height: 78px; }
+  .slot-placeholder { flex-wrap: wrap; }
+  .slot-placeholder small { margin-left: 0; }
+  .trip-tools { width: 100%; }
+  .trip-tools input { flex: 1; width: auto; }
+}

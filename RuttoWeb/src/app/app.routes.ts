@@ -27,5 +27,15 @@ export const routes: Routes = [
     canActivate: [requireRuttoSession],
     loadComponent: () => import('./features/catalogs/locations-routes/locations-routes.component').then((module) => module.LocationsRoutesComponent),
   },
+  {
+    path: 'operacion/programacion-viajes',
+    canActivate: [requireRuttoSession],
+    loadComponent: () => import('./features/operations/trip-scheduling/trip-scheduling.component').then((module) => module.TripSchedulingComponent),
+  },
+  {
+    path: 'operacion/jornadas-eventos',
+    canActivate: [requireRuttoSession],
+    loadComponent: () => import('./features/operations/journeys-events/journeys-events.component').then((module) => module.JourneysEventsComponent),
+  },
   { path: '**', redirectTo: '' },
 ];

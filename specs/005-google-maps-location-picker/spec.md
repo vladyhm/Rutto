@@ -2,7 +2,7 @@
 
 **Feature Branch**: `005-google-maps-location-picker`  
 **Created**: 2026-12-14  
-**Status**: In Development
+**Status**: Closed by explicit PO order; residual QA coverage accepted (QA status remains PARTIAL)
 **Input**: El administrador busca una dirección en el mapa de la pantalla Ubicaciones y Rutas, centra el mapa en el lugar, ancla un punto y al hacerlo se actualizan Latitud y Longitud. Conserva la captura manual como alternativa.
 
 ## User Scenarios & Testing

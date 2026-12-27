@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+    <PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\RuttoApp\Rutto\Models\AuthModels.cs" Link="AuthModels.cs" />
+    <Compile Include="..\RuttoApp\Rutto\Models\JornadaModels.cs" Link="JornadaModels.cs" />
+    <Compile Include="..\RuttoApp\Rutto\Models\JornadaDemoProvider.cs" Link="JornadaDemoProvider.cs" />
+    <Compile Include="..\RuttoApp\Rutto\Services\JornadaPayloadProtector.cs" Link="JornadaPayloadProtector.cs" />
+    <Compile Include="..\RuttoApp\Rutto\Services\JornadaOfflineStore.cs" Link="JornadaOfflineStore.cs" />
+    <Compile Include="..\RuttoApp\Rutto\Services\JornadaDemoWorkflowService.cs" Link="JornadaDemoWorkflowService.cs" />
+    <Compile Include="..\RuttoApp\Rutto\Services\JornadaSyncService.cs" Link="JornadaSyncService.cs" />
+    <Compile Include="..\RuttoApp\Rutto\Services\AuthApiOptions.cs" Link="AuthApiOptions.cs" />
+    <Compile Include="..\RuttoApp\Rutto\Services\JornadaApiService.cs" Link="JornadaApiService.cs" />
+    <Compile Include="..\RuttoApp\Rutto\Services\JornadaElapsedTime.cs" Link="JornadaElapsedTime.cs" />
+    <Compile Include="..\RuttoApp\Rutto\Services\AuthApiService.cs" Link="AuthApiService.cs" />
+    <Compile Include="..\RuttoApp\Rutto\Services\AuthSessionService.cs" Link="AuthSessionService.cs" />
+    <Compile Include="..\RuttoApp\Rutto\Services\AuthRoutePolicy.cs" Link="AuthRoutePolicy.cs" />
+  </ItemGroup>
+</Project>
+
+

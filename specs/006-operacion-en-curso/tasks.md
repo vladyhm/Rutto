@@ -114,3 +114,7 @@
 2. Add US2 read-only Journey/event monitoring.
 3. Add US3 navigation and complete visual/responsive polish.
 4. Run Developer smoke, then independent Tester L3 QA; deployment requires a separate explicit authorization.
+
+## Cierre formal
+
+El PO ordenó cerrar SPEC06 con la cobertura residual documentada en [CLOSURE_RECORD](../../handoffs/06/CLOSURE_RECORD.md). Los casos no ejecutados conservan su estado y T002 permanece diferido hasta Azure.

@@ -7,6 +7,7 @@ import { environment } from '../../../environments/environment';
 import {
   AuthResponse,
   CredentialsRequest,
+  CompanySelection,
   GoogleChallengeResponse,
   GoogleLoginRequest,
   RefreshRequest,
@@ -28,6 +29,9 @@ export class AuthSessionService {
   private refreshTimer: number | null = null;
   private rememberRefreshToken = false;
 
+  private readonly selectionState = signal<CompanySelection | null>(null);
+  private selectionRemember = false;
+  readonly companySelection = this.selectionState.asReadonly();
   readonly session = this.sessionState.asReadonly();
   readonly isAuthenticated = computed(() => this.sessionState() !== null);
 
@@ -39,12 +43,12 @@ export class AuthSessionService {
   loginWithCredentials(request: Omit<CredentialsRequest, 'applicationCode'>, remember: boolean): Observable<void> {
     const generation = this.beginAuthenticationAttempt();
     return this.http
-      .post<AuthResponse>(`${this.authUrl}/login`, {
+      .post<AuthResponse | CompanySelection>(`${this.authUrl}/login`, {
         ...request,
         applicationCode: RUTTO_APPLICATION_CODE,
       } satisfies CredentialsRequest)
       .pipe(
-        tap((response) => this.storeResponse(response, remember, generation)),
+        tap((response) => this.acceptLoginResponse(response, remember, generation)),
         map(() => undefined),
         catchError((error: unknown) => {
           this.clearSessionIfCurrent(generation);
@@ -72,15 +76,52 @@ export class AuthSessionService {
     };
 
     return this.http
-      .post<AuthResponse>(`${this.authUrl}/login/google`, request)
+      .post<AuthResponse | CompanySelection>(`${this.authUrl}/login/google`, request)
       .pipe(
-        tap((response) => this.storeResponse(response, remember, generation)),
+        tap((response) => this.acceptLoginResponse(response, remember, generation)),
         map(() => undefined),
         catchError((error: unknown) => {
           this.clearSessionIfCurrent(generation);
           return throwError(() => error);
         }),
       );
+  }
+
+  selectCompany(companyId: string): Observable<void> {
+    const selection = this.selectionState();
+    if (!selection) return throwError(() => new Error('NO_COMPANY_SELECTION'));
+    const generation = this.sessionGeneration;
+    return this.http.post<AuthResponse>(`${this.authUrl}/login/company`, {
+      selectionToken: selection.selectionToken, companyId,
+    }).pipe(
+      tap(response => {
+        if (generation !== this.sessionGeneration || this.selectionState() !== selection) {
+          this.revokeSupersededRefreshToken(response.refreshToken);
+          throw new Error('COMPANY_SELECTION_SUPERSEDED');
+        }
+        this.storeResponse(response, this.selectionRemember, generation);
+        this.selectionState.set(null);
+      }),
+      map(() => undefined),
+    );
+  }
+
+  cancelCompanySelection(): void { this.selectionState.set(null); }
+
+  private acceptLoginResponse(response: AuthResponse | CompanySelection, remember: boolean, generation: number): void {
+    if (generation !== this.sessionGeneration) {
+      // A superseded login may already have issued a refresh token.
+      if ('refreshToken' in response) this.revokeSupersededRefreshToken(response.refreshToken);
+      return;
+    }
+    if ('requiresCompanySelection' in response && response.requiresCompanySelection) {
+      if (!response.selectionToken || !Array.isArray(response.companies) || response.companies.length < 2)
+        throw new Error('INVALID_COMPANY_SELECTION');
+      this.selectionRemember = remember;
+      this.selectionState.set(response);
+      return;
+    }
+    this.storeResponse(response as AuthResponse, remember, generation);
   }
 
   restoreSession(): Promise<boolean> {
@@ -162,7 +203,7 @@ export class AuthSessionService {
     if (generation !== this.sessionGeneration) {
       // A superseded login can still mint a refresh token; revoke it without
       // allowing that late response to restore browser state.
-      this.revokeRefreshToken(response.refreshToken);
+      this.revokeSupersededRefreshToken(response.refreshToken);
       return;
     }
 
@@ -171,7 +212,7 @@ export class AuthSessionService {
     const hasAdministratorRole = (response.roles ?? []).some((role) => role.toLocaleLowerCase() === 'administrador');
     const roles: RuttoRole[] = hasAdministratorRole ? ['Administrador'] : [];
 
-    if (!roles.includes('Administrador')) {
+    if (!roles.includes('Administrador') && response.canManageOperatorLinks !== true) {
       this.revokeRefreshToken(response.refreshToken);
       this.clearSessionIfCurrent(generation);
       throw new Error('ROLE_NOT_AUTHORIZED');
@@ -184,7 +225,7 @@ export class AuthSessionService {
       response.applicationCode !== RUTTO_APPLICATION_CODE ||
       !response.user?.id ||
       !response.companyId ||
-      roles.length === 0
+      (!roles.length && response.canManageOperatorLinks !== true)
     ) {
       this.clearSessionIfCurrent(generation);
       throw new Error('La API devolvió una sesión RUTTO incompleta o no autorizada.');
@@ -197,6 +238,7 @@ export class AuthSessionService {
       applicationCode: RUTTO_APPLICATION_CODE,
       roles,
       companyId: response.companyId,
+      canManageOperatorLinks: response.canManageOperatorLinks === true,
     };
 
     this.sessionState.set(session);
@@ -227,6 +269,10 @@ export class AuthSessionService {
     ).subscribe();
   }
 
+  private revokeSupersededRefreshToken(refreshToken: string | null | undefined): void {
+    if (refreshToken !== this.memoryRefreshToken) this.revokeRefreshToken(refreshToken);
+  }
+
   private getRememberedRefreshToken(): string | null {
     return window.localStorage.getItem(REMEMBERED_REFRESH_KEY);
   }
@@ -247,6 +293,7 @@ export class AuthSessionService {
 
   private beginAuthenticationAttempt(): number {
     this.clearSession();
+    this.selectionState.set(null);
     return this.sessionGeneration;
   }
 

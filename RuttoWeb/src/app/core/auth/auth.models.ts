@@ -9,6 +9,13 @@ export interface AuthenticatedUser {
   email?: string | null;
 }
 
+export interface CompanyOption { id: string; name: string; }
+export interface CompanySelection {
+  requiresCompanySelection: true;
+  selectionToken: string;
+  companies: CompanyOption[];
+}
+
 export interface AuthResponse {
   accessToken?: string;
   /** Legacy alias returned by the existing Auth API. */
@@ -18,6 +25,7 @@ export interface AuthResponse {
   applicationCode: string;
   roles: string[];
   companyId: string;
+  canManageOperatorLinks?: boolean;
 }
 
 export interface RuttoSession {
@@ -27,6 +35,7 @@ export interface RuttoSession {
   applicationCode: typeof RUTTO_APPLICATION_CODE;
   roles: RuttoRole[];
   companyId: string;
+  canManageOperatorLinks: boolean;
 }
 
 export interface CredentialsRequest {

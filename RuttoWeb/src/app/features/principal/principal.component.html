@@ -7,11 +7,11 @@
     
     <div class="sidebar-caption">MENÚ PRINCIPAL</div><a class="side-link active" routerLink="/principal"><i class="ti ti-layout-dashboard" aria-hidden="true"></i><span>Panel Operativo</span></a>
     <div class="sidebar-caption secondary-caption">1. PREPARAR OPERACIÓN</div>
-    <a class="side-link" routerLink="/catalogos/operadores-unidades"><i class="ti ti-briefcase-2" aria-hidden="true"></i><span>Operadores y Unidades</span></a>
-    <a class="side-link" routerLink="/catalogos/ubicaciones-rutas"><i class="ti ti-route" aria-hidden="true"></i><span>Ubicaciones y Rutas</span></a>
-    <div class="sidebar-caption secondary-caption">2. OPERACIÓN EN CURSO</div>
-    <a class="side-link" routerLink="/operacion/programacion-viajes"><i class="ti ti-calendar-event" aria-hidden="true"></i><span>Programación de Viajes</span></a>
-    <a class="side-link" routerLink="/operacion/jornadas-eventos"><i class="ti ti-list-details" aria-hidden="true"></i><span>Jornadas y Eventos</span></a>
+    @if (shell.canAccessOperators()) {<a class="side-link" routerLink="/catalogos/operadores-unidades"><i class="ti ti-briefcase-2" aria-hidden="true"></i><span>Operadores y Unidades</span></a>}
+    @if (shell.canEditCatalog()) {<a class="side-link" routerLink="/catalogos/ubicaciones-rutas"><i class="ti ti-route" aria-hidden="true"></i><span>Ubicaciones y Rutas</span></a>}
+    @if (shell.canEditCatalog()) {<div class="sidebar-caption secondary-caption">2. OPERACIÓN EN CURSO</div>}
+    @if (shell.canEditCatalog()) {<a class="side-link" routerLink="/operacion/programacion-viajes"><i class="ti ti-calendar-event" aria-hidden="true"></i><span>Programación de Viajes</span></a>}
+    @if (shell.canEditCatalog()) {<a class="side-link" routerLink="/operacion/jornadas-eventos"><i class="ti ti-list-details" aria-hidden="true"></i><span>Jornadas y Eventos</span></a>}
   </aside>
 
   <main class="app-main">
@@ -64,8 +64,8 @@
         <div class="col-12 col-xl-5"><article class="card h-100">
           <div class="card-header bg-white"><h2 class="card-title">Accesos de catálogo</h2><p class="card-subtitle">Administración de datos operativos</p></div>
           <div class="card-body catalog-shortcuts">
-            <a routerLink="/catalogos/operadores-unidades" class="shortcut"><span class="shortcut-icon"><i class="fa-solid fa-users"></i></span><span><b>Operadores y Unidades</b><small>Consultar y administrar catálogos</small></span><i class="fa-solid fa-arrow-right"></i></a>
-            <a routerLink="/catalogos/ubicaciones-rutas" class="shortcut"><span class="shortcut-icon teal"><i class="fa-solid fa-map-location-dot"></i></span><span><b>Ubicaciones y Rutas</b><small>Consultar y administrar catálogos</small></span><i class="fa-solid fa-arrow-right"></i></a>
+            @if (shell.canAccessOperators()) {<a routerLink="/catalogos/operadores-unidades" class="shortcut"><span class="shortcut-icon"><i class="fa-solid fa-users"></i></span><span><b>Operadores y Unidades</b><small>Consultar y administrar catálogos</small></span><i class="fa-solid fa-arrow-right"></i></a>}
+    @if (shell.canEditCatalog()) {<a routerLink="/catalogos/ubicaciones-rutas" class="shortcut"><span class="shortcut-icon teal"><i class="fa-solid fa-map-location-dot"></i></span><span><b>Ubicaciones y Rutas</b><small>Consultar y administrar catálogos</small></span><i class="fa-solid fa-arrow-right"></i></a>}
             <div class="catalog-note"><i class="fa-regular fa-circle-info"></i> Los valores del panel son ilustrativos.</div>
           </div>
         </article></div>

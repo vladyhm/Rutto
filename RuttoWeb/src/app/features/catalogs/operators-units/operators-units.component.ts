@@ -4,12 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, finalize, map, TimeoutError } from 'rxjs';
 
+import { AuthSessionService } from '../../../core/auth/auth-session.service';
 import { RuttoShellStateService } from '../../../core/shell/rutto-shell-state.service';
 
 import {
   CatalogStateFilter,
   CatalogList,
   OperatorRecord,
+  MobileAccountOption,
   RuttoCatalogApiService,
   UnitRecord,
 } from '../../../core/catalogs/rutto-catalog-api.service';
@@ -42,6 +44,9 @@ declare global {
 })
 export class OperatorsUnitsComponent implements OnInit {
   readonly shell = inject(RuttoShellStateService);
+  private readonly auth = inject(AuthSessionService);
+  get canEditCatalog(): boolean { return this.auth.session()?.roles.includes('Administrador') ?? false; }
+  get canLinkAccount(): boolean { return this.auth.session()?.canManageOperatorLinks ?? false; }
 
   tab: CatalogTab = 'operadores';
   operators: OperatorRecord[] = [];
@@ -54,6 +59,13 @@ export class OperatorsUnitsComponent implements OnInit {
   form = emptyForm();
   errorMessage = '';
   formError = '';
+  mobileAccounts: MobileAccountOption[] = [];
+  mobileAccountId = '';
+  mobileAccountOriginal = '';
+  hasOriginalLink = false;
+  mobileAccountsLoading = false;
+  mobileAccountsError = '';
+  private accountSequence = 0;
   deactivateTarget: { id: string; label: string } | null = null;
   private loadSequence = 0;
 
@@ -64,7 +76,7 @@ export class OperatorsUnitsComponent implements OnInit {
 
   ngOnInit(): void { this.load(); }
 
-  selectTab(tab: CatalogTab): void { this.tab = tab; this.search = ''; this.state = 'all'; this.load(); }
+  selectTab(tab: CatalogTab): void { if (!this.canEditCatalog && tab === 'unidades') return; this.tab = tab; this.search = ''; this.state = 'all'; this.load(); }
 
   // Give each catalog request a bounded lifetime and release the view state on every completion.
   load(): void {
@@ -104,10 +116,38 @@ export class OperatorsUnitsComponent implements OnInit {
     });
   }
 
-  openCreate(): void { this.editingId = null; this.form = emptyForm(); this.formError = ''; }
+  openCreate(): void {
+    this.editingId = null; this.form = emptyForm(); this.formError = '';
+    if (this.tab === 'operadores') {
+      this.mobileAccountId = ''; this.mobileAccountOriginal = ''; this.hasOriginalLink = false;
+      if (this.canLinkAccount) this.loadMobileAccounts();
+    }
+  }
+
+  loadMobileAccounts(): void {
+    const sequence = ++this.accountSequence;
+    this.mobileAccountsLoading = true; this.mobileAccountsError = ''; this.mobileAccounts = [];
+    this.api.mobileAccounts(this.editingId).pipe(finalize(() => {
+      if (sequence === this.accountSequence) {
+        this.mobileAccountsLoading = false; this.changeDetector.markForCheck();
+      }
+    })).subscribe({
+      next: accounts => { if (sequence === this.accountSequence) this.mobileAccounts = accounts; },
+      error: () => {
+        if (sequence === this.accountSequence) {
+          this.mobileAccountsError = 'No se pudieron consultar las cuentas de esta compañía.';
+          this.changeDetector.markForCheck();
+        }
+      },
+    });
+  }
 
   editOperator(item: OperatorRecord): void {
     this.editingId = item.id; this.form = { ...emptyForm(), codigo: item.codigo, nombreCompleto: item.nombreCompleto, telefono: item.telefono ?? '', activo: item.activo }; this.formError = '';
+    this.mobileAccountOriginal = item.usuarioId ?? (item.tieneVinculo ? '__unavailable__' : '');
+    this.mobileAccountId = this.mobileAccountOriginal;
+    this.hasOriginalLink = item.tieneVinculo ?? !!item.usuarioId;
+    if (this.canLinkAccount) this.loadMobileAccounts();
   }
 
   editUnit(item: UnitRecord): void {
@@ -116,10 +156,16 @@ export class OperatorsUnitsComponent implements OnInit {
 
   save(): void {
     if (this.saving) return;
-    this.saving = true; this.formError = '';
     const resource = this.tab;
+    if (resource === 'operadores' && this.editingId && this.hasOriginalLink &&
+        this.mobileAccountId !== this.mobileAccountOriginal &&
+        !window.confirm(this.mobileAccountId ? '¿Cambiar la cuenta vinculada a este operador?' : '¿Desvincular la cuenta de este operador?')) return;
+    this.saving = true; this.formError = '';
     const payload = resource === 'operadores'
-      ? { codigoOperador: this.form.codigo.trim(), nombreCompleto: this.form.nombreCompleto.trim(), telefono: this.form.telefono.trim() || null, ...(this.editingId ? { activo: this.form.activo } : {}) }
+      ? { codigoOperador: this.form.codigo.trim(), nombreCompleto: this.form.nombreCompleto.trim(), telefono: this.form.telefono.trim() || null,
+          ...(this.editingId ? { activo: this.form.activo } : {}),
+          ...(this.mobileAccountId !== this.mobileAccountOriginal
+            ? (this.mobileAccountId ? { operatorUserId: this.mobileAccountId } : { clearUserLink: true }) : {}) }
       : { codigoUnidad: this.form.codigo.trim(), placas: this.form.placas.trim(), marca: this.form.marca.trim() || null, modelo: this.form.modelo.trim() || null, ...(this.editingId ? { activa: this.form.activo } : {}) };
     const request = this.editingId
       ? this.api.update(resource, this.editingId, payload)
@@ -145,7 +191,11 @@ export class OperatorsUnitsComponent implements OnInit {
 
   private safeError(error: unknown): string {
     if (error instanceof TimeoutError) return 'El catálogo tardó demasiado en responder. Verifica la conexión e inténtalo de nuevo.';
-    if (error instanceof HttpErrorResponse && error.status === 409) return 'El código ya existe o el registro no se puede modificar en este estado.';
+    if (error instanceof HttpErrorResponse && error.status === 409) {
+      if (error.error?.code === 'ACCOUNT_ASSIGNED') return 'La cuenta ya está vinculada a otro operador de esta compañía.';
+      return 'El código ya existe o el registro no se puede modificar en este estado.';
+    }
+    if (error instanceof HttpErrorResponse && error.error?.code === 'ACCOUNT_UNAVAILABLE') return 'La cuenta ya no está disponible para esta compañía.';
     if (error instanceof HttpErrorResponse && error.status === 400) return 'Revisa los datos ingresados y sus límites permitidos.';
     if (error instanceof HttpErrorResponse && error.status === 403) return 'Tu sesión no tiene permiso para administrar este catálogo.';
     return 'No fue posible guardar los cambios. Verifica la conexión e inténtalo de nuevo.';

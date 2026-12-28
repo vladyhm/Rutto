@@ -1,0 +1,40 @@
+--- a/Models/RuttoMobileJourney/MobileJourneyContracts.cs
++++ b/Models/RuttoMobileJourney/MobileJourneyContracts.cs
+@@ -7,6 +7,16 @@
+ {
+     public const string Policy = "RuttoMobileOperator";
+ 
++    public static string? ResolveUserName(string? displayName, ClaimsPrincipal principal)
++    {
++        if (!string.IsNullOrWhiteSpace(displayName)) return displayName.Trim();
++        if (principal.Identity?.IsAuthenticated != true) return null;
++        var names = principal.FindAll(ClaimTypes.Name).Concat(principal.FindAll("unique_name"))
++            .Select(claim => claim.Value.Trim()).Where(value => value.Length > 0 && value.Length <= 200)
++            .Distinct(StringComparer.Ordinal).ToArray();
++        return names.Length == 1 ? names[0] : null;
++    }
++
+     public static MobileJourneyScope? FromClaims(ClaimsPrincipal principal)
+     {
+         if (!string.Equals(principal.FindFirstValue("applicationCode"), "RUTTOAPP", StringComparison.OrdinalIgnoreCase) ||
+--- a/Controllers/RuttoMobileJourneyController.cs
++++ b/Controllers/RuttoMobileJourneyController.cs
+@@ -24,7 +24,8 @@
+         {
+             var row = await repository.GetCurrentAsync(scope, cancellationToken);
+             if (row is null) return Failure(404, "NOT_FOUND", "No se encontró el contexto del operador.");
+-            if (string.IsNullOrWhiteSpace(row.UserName) || string.IsNullOrWhiteSpace(row.CompanyName))
++            var userName = MobileJourneyScope.ResolveUserName(row.UserName, User);
++            if (userName is null || string.IsNullOrWhiteSpace(row.CompanyName))
+                 return Failure(503, "UNAVAILABLE", "No fue posible recuperar el contexto de jornada.");
+ 
+             var assignment = row.JornadaId is null || row.ViajeId is null ? null : new MobileJourneyAssignment(
+@@ -32,7 +33,7 @@
+                 row.UnitId is null ? null : new MobileJourneyUnit(row.UnitId, row.UnitLabel),
+                 Utc(row.ScheduledStart), Utc(row.StartedAt), Utc(row.FinishedAt), row.FlowState);
+             return Ok(new MobileJourneyActualResponse(
+-                new MobileJourneyUser(row.UserName), new MobileJourneyCompany(row.CompanyName), assignment,
++                new MobileJourneyUser(userName), new MobileJourneyCompany(row.CompanyName), assignment,
+                 row.IncidentCount, AllowedFor(row.FlowState, assignment is not null)));
+         }
+         catch (SqlException error) { return MapSqlError(error.Number); }

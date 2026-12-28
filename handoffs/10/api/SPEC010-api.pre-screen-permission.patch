@@ -1,0 +1,540 @@
+diff --git a/API_dev/Mantarraya.Auth.Api/Controllers/AuthController.cs b/API_dev/Mantarraya.Auth.Api/Controllers/AuthController.cs
+index eef522a..8258022 100644
+--- a/API_dev/Mantarraya.Auth.Api/Controllers/AuthController.cs
++++ b/API_dev/Mantarraya.Auth.Api/Controllers/AuthController.cs
+@@ -43,6 +43,7 @@ namespace Mantarraya.Auth.Api.Controllers
+         // UserName and Password are optional only for the intentionally public
+         // GUEST login path. Regular login still validates both credentials below.
+         public record LoginRequest(string? UserName, string? Password, string ApplicationCode);
++        public record CompanySelectionRequest(string SelectionToken, Guid CompanyId);
+         public record RefreshRequest(string RefreshToken, string ApplicationCode);
+         public record ChangePasswordRequest(string TargetUserId, string NewPassword);
+         public record UpdateSalesActivationRequest(string TargetUserId, int SalesActivationStatus);
+@@ -147,129 +148,129 @@ namespace Mantarraya.Auth.Api.Controllers
+         private static bool IsRuttoApplication(string? code) =>
+             string.Equals(code?.Trim(), RuttoApplicationCode, StringComparison.OrdinalIgnoreCase);
+ 
+-        private async Task<Guid?> ResolveRuttoCompanyAsync(Guid applicationId)
+-        {
+-            if (!Guid.TryParse(_config["Auth:RUTTO:DefaultCompanyId"], out var companyId) || companyId == Guid.Empty)
+-                return null;
++        private static bool IsScopedRutto(string? code) =>
++            IsRuttoApplication(code) || string.Equals(code?.Trim(), "RUTTOAPP", StringComparison.OrdinalIgnoreCase);
+ 
+-            return await _repo.IsRuttoCompanyEnabledAsync(applicationId, companyId) ? companyId : null;
++        private static string ScopedRole(string code) => IsRuttoApplication(code) ? "Administrador" : "Operador";
++        private const string CompanySelectionAudience = "RUTTO-company-selection";
++
++        private string CreateCompanySelectionToken(Guid userId, Guid applicationId, string code)
++        {
++            var jwt = _config.GetSection("Jwt");
++            var credentials = new SigningCredentials(
++                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!)), SecurityAlgorithms.HmacSha256);
++            var token = new JwtSecurityToken(jwt["Issuer"], CompanySelectionAudience,
++                new[] { new Claim("sub", userId.ToString()), new Claim("applicationId", applicationId.ToString()),
++                    new Claim("applicationCode", code), new Claim("purpose", "company-selection") },
++                expires: DateTime.UtcNow.AddMinutes(3), signingCredentials: credentials);
++            return new JwtSecurityTokenHandler().WriteToken(token);
+         }
+ 
+-        private async Task<List<string>> GetAuthorizedRuttoRolesAsync(
+-            AuthRepository.UserWithRoleRow user, List<string> roles, Guid companyId)
++        private async Task<IActionResult> CompleteScopedLoginAsync(Guid userId, string userName, string email,
++            Guid applicationId, string code, List<string> roles, Guid? selectedCompany = null)
+         {
+-            var authorized = new List<string>(2);
+-            if (roles.Contains("Administrador", StringComparer.OrdinalIgnoreCase))
+-                authorized.Add("Administrador");
+-            if (roles.Contains("Operador", StringComparer.OrdinalIgnoreCase)
+-                && await _repo.IsRuttoOperatorActiveAsync(user.Id, companyId))
+-                authorized.Add("Operador");
+-
+-            return authorized;
++            var role = ScopedRole(code);
++            if (!roles.Contains(role, StringComparer.OrdinalIgnoreCase)) return Unauthorized(RuttoDenied);
++            var companies = await _repo.GetRuttoCompaniesAsync(userId, applicationId);
++            if (companies.Count == 0) return Unauthorized(RuttoDenied);
++            if (!selectedCompany.HasValue && companies.Count > 1)
++                return Ok(new { requiresCompanySelection = true,
++                    selectionToken = CreateCompanySelectionToken(userId, applicationId, code), companies });
++            var companyId = selectedCompany ?? companies[0].Id;
++            if (!companies.Any(c => c.Id == companyId)) return Unauthorized(RuttoDenied);
++            var authorized = new List<string> { role };
++            var accessToken = GenerateJwtToken(userId, userName, email, authorized, applicationId, code, companyId);
++            var refreshToken = GenerateRuttoRefreshToken(companyId);
++            await _repo.LogLoginAsync(userId);
++            await _repo.SaveRefreshTokenAsync(userId, HashRefreshToken(refreshToken),
++                DateTime.UtcNow.AddDays(int.Parse(_config["Jwt:RefreshTokenDays"]!)), applicationId);
++            return Ok(new { token = accessToken, accessToken, refreshToken,
++                user = new { id = userId, userName, email }, applicationCode = code, roles = authorized, companyId });
+         }
+ 
+-        private async Task<IActionResult> LoginRuttoAsync(LoginRequest request)
++        private async Task<IActionResult> LoginScopedRuttoAsync(LoginRequest request)
+         {
+             if (string.IsNullOrWhiteSpace(request.UserName) || string.IsNullOrWhiteSpace(request.Password)
+-                || request.UserName.Trim().Length > 512)
+-                return BadRequest(RuttoDenied);
+-
++                || request.UserName.Trim().Length > 512) return BadRequest(RuttoDenied);
+             try
+             {
+-                var applicationId = await _repo.ResolveApplicationIdAsync(RuttoApplicationCode);
+-                if (!applicationId.HasValue)
+-                    return StatusCode(StatusCodes.Status503ServiceUnavailable, RuttoUnavailable);
+-                var companyId = await ResolveRuttoCompanyAsync(applicationId.Value);
+-                if (!companyId.HasValue)
+-                    return StatusCode(StatusCodes.Status503ServiceUnavailable, RuttoUnavailable);
+-
++                var code = request.ApplicationCode.Trim().ToUpperInvariant();
++                var applicationId = await _repo.ResolveApplicationIdAsync(code);
++                if (!applicationId.HasValue) return Unauthorized(RuttoDenied);
+                 var (user, roles) = await _repo.GetRuttoLoginUserAsync(request.UserName.Trim(), applicationId.Value);
+-                var validPassword = _hasher.VerifyPassword(request.Password,
+-                    user?.PasswordHash ?? UnmatchedPasswordHash,
++                var valid = _hasher.VerifyPassword(request.Password, user?.PasswordHash ?? UnmatchedPasswordHash,
+                     user?.PasswordSalt ?? UnmatchedPasswordSalt);
+-                if (user is null || !validPassword || !IsSessionUserActive(user))
+-                    return Unauthorized(RuttoDenied);
+-
+-                var authorized = await GetAuthorizedRuttoRolesAsync(user, roles, companyId.Value);
+-                if (authorized.Count == 0)
+-                    return Unauthorized(RuttoDenied);
+-
+-                var accessToken = GenerateJwtToken(user.Id, user.UserName, user.Email, authorized,
+-                    applicationId.Value, RuttoApplicationCode, companyId);
+-                var refreshToken = GenerateRuttoRefreshToken(companyId.Value);
+-                var expiresAt = DateTime.UtcNow.AddDays(int.Parse(_config["Jwt:RefreshTokenDays"]!));
+-
+-                await _repo.LogLoginAsync(user.Id);
+-                await _repo.SaveRefreshTokenAsync(user.Id, HashRefreshToken(refreshToken), expiresAt, applicationId.Value);
+-                return RuttoSession(user.Id, user.UserName, user.Email, authorized, companyId.Value, accessToken, refreshToken);
+-            }
+-            catch (Exception)
+-            {
+-                return StatusCode(StatusCodes.Status503ServiceUnavailable, RuttoUnavailable);
++                if (user is null || !valid || !IsSessionUserActive(user)) return Unauthorized(RuttoDenied);
++                return await CompleteScopedLoginAsync(user.Id, user.UserName, user.Email, applicationId.Value, code, roles);
+             }
++            catch (Exception) { return StatusCode(503, RuttoUnavailable); }
+         }
+ 
+-        private async Task<IActionResult> RefreshRuttoAsync(string presentedToken)
++        [HttpPost("login/company")]
++        [AllowAnonymous]
++        public async Task<IActionResult> SelectRuttoCompany(CompanySelectionRequest request)
+         {
+-            if (!TryReadRuttoRefreshCompany(presentedToken, out var issuedCompanyId))
+-                return Unauthorized(RuttoDenied);
+-
++            if (string.IsNullOrWhiteSpace(request.SelectionToken) || request.SelectionToken.Length > 4096 ||
++                request.CompanyId == Guid.Empty) return BadRequest(RuttoDenied);
+             try
+             {
+-                var applicationId = await _repo.ResolveApplicationIdAsync(RuttoApplicationCode);
+-                if (!applicationId.HasValue)
+-                    return StatusCode(StatusCodes.Status503ServiceUnavailable, RuttoUnavailable);
+-                var companyId = await ResolveRuttoCompanyAsync(applicationId.Value);
+-                if (!companyId.HasValue)
+-                    return StatusCode(StatusCodes.Status503ServiceUnavailable, RuttoUnavailable);
+-                if (companyId.Value != issuedCompanyId)
++                var jwt = _config.GetSection("Jwt");
++                var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
++                var principal = handler.ValidateToken(request.SelectionToken, new TokenValidationParameters
++                {
++                    ValidateIssuer = true, ValidIssuer = jwt["Issuer"], ValidateAudience = true,
++                    ValidAudience = CompanySelectionAudience, ValidateLifetime = true, ClockSkew = TimeSpan.Zero,
++                    ValidateIssuerSigningKey = true, IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!)),
++                    ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 }
++                }, out _);
++                if (principal.FindFirstValue("purpose") != "company-selection" ||
++                    !Guid.TryParse(principal.FindFirstValue("sub"), out var userId) ||
++                    !Guid.TryParse(principal.FindFirstValue("applicationId"), out var applicationId))
++                    return Unauthorized(RuttoDenied);
++                var code = principal.FindFirstValue("applicationCode");
++                if (!IsScopedRutto(code) || await _repo.ResolveApplicationIdAsync(code!) != applicationId)
+                     return Unauthorized(RuttoDenied);
++                var account = await _repo.GetUserByIdAsync(userId);
++                if (account is null) return Unauthorized(RuttoDenied);
++                var (user, roles) = await _repo.GetUserWithRolesAsync(account.UserName, applicationId);
++                if (user is null || user.Id != userId || !IsSessionUserActive(user)) return Unauthorized(RuttoDenied);
++                return await CompleteScopedLoginAsync(userId, user.UserName, user.Email, applicationId, code!, roles, request.CompanyId);
++            }
++            catch (SecurityTokenException) { return Unauthorized(RuttoDenied); }
++            catch (ArgumentException) { return Unauthorized(RuttoDenied); }
++            catch (Exception) { return StatusCode(503, RuttoUnavailable); }
++        }
+ 
++        private async Task<IActionResult> RefreshScopedRuttoAsync(string presentedToken, string code)
++        {
++            if (!TryReadRuttoRefreshCompany(presentedToken, out var companyId)) return Unauthorized(RuttoDenied);
++            try
++            {
++                code = code.Trim().ToUpperInvariant();
++                var applicationId = await _repo.ResolveApplicationIdAsync(code);
++                if (!applicationId.HasValue) return Unauthorized(RuttoDenied);
+                 var stored = await _repo.GetRefreshTokenAsync(HashRefreshToken(presentedToken), applicationId.Value);
+                 if (stored is null || stored.RevokedAt.HasValue || stored.ExpiresAt <= DateTime.UtcNow)
+                     return Unauthorized(RuttoDenied);
+-
+                 var account = await _repo.GetUserByIdAsync(stored.UserId);
+-                if (account is null || !account.IsActive)
+-                    return Unauthorized(RuttoDenied);
+-
++                if (account is null) return Unauthorized(RuttoDenied);
+                 var (user, roles) = await _repo.GetUserWithRolesAsync(account.UserName, applicationId.Value);
+-                if (user is null || user.Id != stored.UserId || !IsSessionUserActive(user))
+-                    return Unauthorized(RuttoDenied);
+-
+-                var authorized = await GetAuthorizedRuttoRolesAsync(user, roles, companyId.Value);
+-                if (authorized.Count == 0)
++                if (user is null || user.Id != stored.UserId || !IsSessionUserActive(user) ||
++                    !roles.Contains(ScopedRole(code), StringComparer.OrdinalIgnoreCase)) return Unauthorized(RuttoDenied);
++                var companies = await _repo.GetRuttoCompaniesAsync(user.Id, applicationId.Value);
++                if (!companies.Any(c => c.Id == companyId)) return Unauthorized(RuttoDenied);
++                var authorized = new List<string> { ScopedRole(code) };
++                var accessToken = GenerateJwtToken(user.Id, user.UserName, user.Email, authorized, applicationId.Value, code, companyId);
++                var refreshToken = GenerateRuttoRefreshToken(companyId);
++                if (!await _repo.RotateRuttoRefreshTokenAsync(stored.Id, user.Id, applicationId.Value,
++                    HashRefreshToken(refreshToken), DateTime.UtcNow.AddDays(int.Parse(_config["Jwt:RefreshTokenDays"]!))))
+                     return Unauthorized(RuttoDenied);
+-
+-                var accessToken = GenerateJwtToken(user.Id, user.UserName, user.Email, authorized,
+-                    applicationId.Value, RuttoApplicationCode, companyId);
+-                var refreshToken = GenerateRuttoRefreshToken(companyId.Value);
+-                var expiresAt = DateTime.UtcNow.AddDays(int.Parse(_config["Jwt:RefreshTokenDays"]!));
+-                var rotated = await _repo.RotateRuttoRefreshTokenAsync(stored.Id, user.Id, applicationId.Value,
+-                    HashRefreshToken(refreshToken), expiresAt);
+-                return rotated
+-                    ? RuttoSession(user.Id, user.UserName, user.Email, authorized, companyId.Value, accessToken, refreshToken)
+-                    : Unauthorized(RuttoDenied);
+-            }
+-            catch (Exception)
+-            {
+-                return StatusCode(StatusCodes.Status503ServiceUnavailable, RuttoUnavailable);
++                return Ok(new { token = accessToken, accessToken, refreshToken, user = new { id = user.Id, user.UserName, user.Email },
++                    applicationCode = code, roles = authorized, companyId });
+             }
++            catch (Exception) { return StatusCode(503, RuttoUnavailable); }
+         }
+ 
+-        private IActionResult RuttoSession(Guid userId, string userName, string email, List<string> roles,
+-            Guid companyId, string accessToken, string refreshToken) =>
+-            Ok(new
+-            {
+-                token = accessToken,
+-                accessToken,
+-                refreshToken,
+-                user = new { id = userId, userName, email },
+-                applicationCode = RuttoApplicationCode,
+-                roles,
+-                companyId
+-            });
+-
+         // Persist only the hash of the complete token. The embedded context is
+         // authenticated by that lookup and is opaque to the browser.
+         private static string GenerateRuttoRefreshToken(Guid companyId)
+@@ -300,8 +301,8 @@ namespace Mantarraya.Auth.Api.Controllers
+         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+         public async Task<IActionResult> Login(LoginRequest request)
+         {
+-            if (IsRuttoApplication(request.ApplicationCode))
+-                return await LoginRuttoAsync(request);
++            if (IsScopedRutto(request.ApplicationCode))
++                return await LoginScopedRuttoAsync(request);
+ 
+             try
+             {
+@@ -316,7 +317,7 @@ namespace Mantarraya.Auth.Api.Controllers
+                     applicationCode = await _repo.GetApplicationCodeAsync(applicationId.Value);
+                     if (string.IsNullOrWhiteSpace(applicationCode))
+                         return StatusCode(StatusCodes.Status500InternalServerError, "Guest application is not configured.");
+-                    if (IsRuttoApplication(applicationCode))
++                    if (IsScopedRutto(applicationCode))
+                         return Unauthorized(RuttoDenied);
+                 }
+                 else if (string.IsNullOrWhiteSpace(request.UserName) || string.IsNullOrWhiteSpace(request.Password))
+@@ -347,7 +348,7 @@ namespace Mantarraya.Auth.Api.Controllers
+                 if (string.IsNullOrWhiteSpace(applicationCode))
+                     return Unauthorized("No se pudo iniciar sesion.");
+                 // SQL may resolve spellings the route selector does not recognize.
+-                if (IsRuttoApplication(applicationCode))
++                if (IsScopedRutto(applicationCode))
+                     return Unauthorized(RuttoDenied);
+                 var (dbUser, roles) = await membershipRead;
+ 
+@@ -451,8 +452,6 @@ namespace Mantarraya.Auth.Api.Controllers
+                 var applicationId = await ResolveGoogleApplicationIdAsync(request.ApplicationCode, isRutto);
+                 if (!applicationId.HasValue)
+                     return Unauthorized(new { error = "GOOGLE_LOGIN_DENIED" });
+-                if (isRutto && !(await ResolveRuttoCompanyAsync(applicationId.Value)).HasValue)
+-                    return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "GOOGLE_LOGIN_UNAVAILABLE" });
+ 
+                 var nonce = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
+                 var challengeHash = SHA256.HashData(Encoding.UTF8.GetBytes(nonce));
+@@ -497,12 +496,7 @@ namespace Mantarraya.Auth.Api.Controllers
+             try
+             {
+                 applicationId = await ResolveGoogleApplicationIdAsync(request.ApplicationCode, isRutto);
+-                if (isRutto && applicationId.HasValue)
+-                {
+-                    companyId = await ResolveRuttoCompanyAsync(applicationId.Value);
+-                    if (!companyId.HasValue)
+-                        return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "GOOGLE_LOGIN_UNAVAILABLE" });
+-                }
++
+             }
+             catch (Exception)
+             {
+@@ -537,6 +531,11 @@ namespace Mantarraya.Auth.Api.Controllers
+ 
+             try
+             {
++                if (isRutto)
++                {
++                    companyId = await _repo.ResolveRuttoGoogleCompanyAsync(applicationId.Value, identity.Subject, invitationCodeHash);
++                    if (!companyId.HasValue) return Unauthorized(new { error = "GOOGLE_LOGIN_DENIED" });
++                }
+                 var sessionRows = companyId.HasValue
+                     ? await _repo.CompleteRuttoGoogleLoginAsync(applicationId.Value, identity.Subject,
+                         challengeHash, invitationCodeHash, companyId.Value)
+@@ -558,19 +557,8 @@ namespace Mantarraya.Auth.Api.Controllers
+                     return Unauthorized(new { error = "GOOGLE_LOGIN_DENIED" });
+ 
+                 if (companyId.HasValue)
+-                {
+-                    if (roles.Count == 0)
+-                        return Unauthorized(new { error = "GOOGLE_LOGIN_DENIED" });
+-                    var ruttoAccessToken = GenerateJwtToken(sessionUser.UserId, sessionUser.UserName, sessionUser.Email,
+-                        roles, applicationId.Value, RuttoApplicationCode, companyId);
+-                    var ruttoRefreshToken = GenerateRuttoRefreshToken(companyId.Value);
+-                    var expiresAt = DateTime.UtcNow.AddDays(int.Parse(_config["Jwt:RefreshTokenDays"]!));
+-                    await _repo.LogLoginAsync(sessionUser.UserId);
+-                    await _repo.SaveRefreshTokenAsync(sessionUser.UserId, HashRefreshToken(ruttoRefreshToken),
+-                        expiresAt, applicationId.Value);
+-                    return RuttoSession(sessionUser.UserId, sessionUser.UserName, sessionUser.Email,
+-                        roles, companyId.Value, ruttoAccessToken, ruttoRefreshToken);
+-                }
++                    return await CompleteScopedLoginAsync(sessionUser.UserId, sessionUser.UserName, sessionUser.Email,
++                        applicationId.Value, RuttoApplicationCode, roles);
+ 
+                 var accessToken = GenerateJwtToken(
+                     sessionUser.UserId,
+@@ -644,8 +632,8 @@ namespace Mantarraya.Auth.Api.Controllers
+             if (string.IsNullOrWhiteSpace(request.RefreshToken))
+                 return BadRequest("Refresh token is required");
+ 
+-            if (IsRuttoApplication(request.ApplicationCode))
+-                return await RefreshRuttoAsync(request.RefreshToken);
++            if (IsScopedRutto(request.ApplicationCode))
++                return await RefreshScopedRuttoAsync(request.RefreshToken, request.ApplicationCode);
+ 
+             if (string.IsNullOrWhiteSpace(request.ApplicationCode))
+                 return BadRequest("ApplicationCode is required");
+@@ -657,7 +645,7 @@ namespace Mantarraya.Auth.Api.Controllers
+             var applicationCode = await _repo.GetApplicationCodeAsync(applicationId.Value);
+             if (string.IsNullOrWhiteSpace(applicationCode))
+                 return BadRequest("Invalid application");
+-            if (IsRuttoApplication(applicationCode))
++            if (IsScopedRutto(applicationCode))
+                 return Unauthorized(RuttoDenied);
+ 
+             var tokenHash = HashRefreshToken(request.RefreshToken);
+diff --git a/API_dev/Mantarraya.Auth.Api/Controllers/RuttoCatalogController.cs b/API_dev/Mantarraya.Auth.Api/Controllers/RuttoCatalogController.cs
+index 35989a4..110fd85 100644
+--- a/API_dev/Mantarraya.Auth.Api/Controllers/RuttoCatalogController.cs
++++ b/API_dev/Mantarraya.Auth.Api/Controllers/RuttoCatalogController.cs
+@@ -18,6 +18,11 @@ public sealed class RuttoCatalogController(RuttoCatalogRepository repository) :
+     public Task<IActionResult> ListOperador(string? search, string? estado, CancellationToken ct) =>
+         RunAsync(async scope => Ok(await repository.ListAsync<OperadorItem>(CatalogResource.Operador, scope, search, estado, ct)));
+ 
++    [HttpGet("operadores/usuarios-disponibles")]
++    public Task<IActionResult> MobileAccounts(long? operadorId, CancellationToken ct) =>
++        RunAsync(async scope => operadorId is <= 0 ? InvalidRequest() :
++            Ok(await repository.MobileAccountsAsync(scope, operadorId, ct)));
++
+     [HttpPost("operadores")]
+     public Task<IActionResult> CreateOperador(OperadorRequest request, CancellationToken ct) =>
+         SaveAsync<OperadorItem>(CatalogResource.Operador, null, request, ct);
+@@ -85,6 +90,18 @@ public sealed class RuttoCatalogController(RuttoCatalogRepository repository) :
+                 return InvalidRequest();
+ 
+             object values = request;
++            if (request is OperadorRequest operador)
++            {
++                if (operador.OperatorUserId == Guid.Empty ||
++                    (operador.ClearUserLink == true && operador.OperatorUserId.HasValue))
++                    return InvalidRequest();
++                values = new
++                {
++                    operador.CodigoOperador, operador.NombreCompleto, operador.Telefono, operador.Activo,
++                    operador.OperatorUserId,
++                    LinkMode = (byte)(operador.ClearUserLink == true ? 3 : operador.OperatorUserId.HasValue ? 1 : 0)
++                };
++            }
+             if (request is RutaRequest ruta)
+             {
+                 if (!TryPositiveId(ruta.OrigenUbicacionId, out var origen) ||
+@@ -134,6 +151,8 @@ public sealed class RuttoCatalogController(RuttoCatalogRepository repository) :
+                 52002 => CatalogFailure(403, "FORBIDDEN", "No tiene acceso a este catálogo."),
+                 52003 => CatalogFailure(404, "NOT_FOUND", "No se encontró el registro."),
+                 52004 => CatalogFailure(409, "DUPLICATE_CODE", "El código ya está en uso."),
++                52006 => CatalogFailure(400, "ACCOUNT_UNAVAILABLE", "La cuenta no está disponible para esta compañía."),
++                52007 => CatalogFailure(409, "ACCOUNT_ASSIGNED", "La cuenta ya está vinculada a otro operador."),
+                 52005 => CatalogFailure(409, "IN_USE", "Una ruta activa usa esta ubicación."),
+                 _ => CatalogFailure(503, "UNAVAILABLE", "El catálogo no está disponible.")
+             };
+diff --git a/API_dev/Mantarraya.Auth.Api/Data/AuthRepository.cs b/API_dev/Mantarraya.Auth.Api/Data/AuthRepository.cs
+index 6cf4f63..2aa57f6 100644
+--- a/API_dev/Mantarraya.Auth.Api/Data/AuthRepository.cs
++++ b/API_dev/Mantarraya.Auth.Api/Data/AuthRepository.cs
+@@ -287,6 +287,26 @@ namespace Mantarraya.Auth.Api.Data
+             return (baseUser, roles);
+         }
+ 
++        public sealed record RuttoCompanyOption(Guid Id, string Name);
++
++        public virtual async Task<IReadOnlyList<RuttoCompanyOption>> GetRuttoCompaniesAsync(Guid userId, Guid applicationId)
++        {
++            using var connection = new SqlConnection(_connectionString);
++            var rows = await connection.QueryAsync<RuttoCompanyOption>(
++                "[RUTTO].[Access_Companies_List]", new { UserId = userId, ApplicationId = applicationId },
++                commandType: CommandType.StoredProcedure);
++            return rows.AsList();
++        }
++
++        public virtual async Task<Guid?> ResolveRuttoGoogleCompanyAsync(Guid applicationId, string subject, byte[]? invitationHash)
++        {
++            using var connection = new SqlConnection(_connectionString);
++            return await connection.QueryFirstOrDefaultAsync<Guid?>(
++                "[RUTTO].[Access_GoogleCompany_Resolve]",
++                new { ApplicationId = applicationId, ProviderSubject = subject, InvitationCodeHash = invitationHash },
++                commandType: CommandType.StoredProcedure);
++        }
++
+         public virtual async Task<bool> IsRuttoCompanyEnabledAsync(Guid applicationId, Guid companyId)
+         {
+             const string sql = """
+diff --git a/API_dev/Mantarraya.Auth.Api/Data/RuttoCatalogRepository.cs b/API_dev/Mantarraya.Auth.Api/Data/RuttoCatalogRepository.cs
+index a96022c..4016ee0 100644
+--- a/API_dev/Mantarraya.Auth.Api/Data/RuttoCatalogRepository.cs
++++ b/API_dev/Mantarraya.Auth.Api/Data/RuttoCatalogRepository.cs
+@@ -28,6 +28,16 @@ public sealed class RuttoCatalogRepository(IConfiguration configuration)
+         return await connection.QuerySingleAsync<T>(Command(resource, "Save", parameters, ct));
+     }
+ 
++    internal async Task<IReadOnlyList<MobileAccountOption>> MobileAccountsAsync(CatalogScope scope, long? operatorId, CancellationToken ct)
++    {
++        using var connection = OpenConnection();
++        var parameters = new DynamicParameters(scope);
++        parameters.Add("OperadorId", operatorId, DbType.Int64);
++        return (await connection.QueryAsync<MobileAccountOption>(new CommandDefinition(
++            "[RUTTO].[Catalog_Operador_UsuariosDisponibles]", parameters,
++            commandTimeout: 15, commandType: CommandType.StoredProcedure, cancellationToken: ct))).AsList();
++    }
++
+     internal async Task DeactivateAsync(CatalogResource resource, CatalogScope scope, long id, CancellationToken ct)
+     {
+         using var connection = OpenConnection();
+diff --git a/API_dev/Mantarraya.Auth.Api/Data/RuttoMobileJourneyRepository.cs b/API_dev/Mantarraya.Auth.Api/Data/RuttoMobileJourneyRepository.cs
+index ebd3be6..2281829 100644
+--- a/API_dev/Mantarraya.Auth.Api/Data/RuttoMobileJourneyRepository.cs
++++ b/API_dev/Mantarraya.Auth.Api/Data/RuttoMobileJourneyRepository.cs
+@@ -17,10 +17,9 @@ public sealed class RuttoMobileJourneyRepository(IConfiguration configuration) :
+     public async Task<MobileJourneyCurrentRow?> GetCurrentAsync(MobileJourneyScope scope, CancellationToken cancellationToken)
+     {
+         await using var connection = OpenConnection();
+-        var resolved = await ResolveCompanyAsync(connection, scope, cancellationToken);
+         return await connection.QuerySingleOrDefaultAsync<MobileJourneyCurrentRow>(new CommandDefinition(
+             "[RUTTO].[Operacion_Mobile_Jornada_Actual]",
+-            new { resolved.CompanyId, scope.UserId, resolved.ApplicationId },
++            new { scope.CompanyId, scope.UserId, scope.ApplicationId },
+             commandTimeout: 15, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+     }
+ 
+@@ -28,14 +27,13 @@ public sealed class RuttoMobileJourneyRepository(IConfiguration configuration) :
+         DateTimeOffset occurredAt, bool closePreviousState, CancellationToken cancellationToken)
+     {
+         await using var connection = OpenConnection();
+-        var resolved = await ResolveCompanyAsync(connection, scope, cancellationToken);
+         return await connection.QuerySingleAsync<MobileJourneyEventRow>(new CommandDefinition(
+             "[RUTTO].[Operacion_Mobile_Jornada_Apply]",
+             new
+             {
+-                resolved.CompanyId,
++                scope.CompanyId,
+                 scope.UserId,
+-                ApplicationId = resolved.ApplicationId,
++                scope.ApplicationId,
+                 JornadaId = jornadaId,
+                 OperationId = operationId,
+                 Action = action,
+@@ -45,13 +43,5 @@ public sealed class RuttoMobileJourneyRepository(IConfiguration configuration) :
+             commandTimeout: 15, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+     }
+ 
+-    private sealed record ResolvedScope(Guid CompanyId, Guid ApplicationId);
+-
+-    private static Task<ResolvedScope> ResolveCompanyAsync(SqlConnection connection, MobileJourneyScope scope, CancellationToken cancellationToken) =>
+-        connection.QuerySingleAsync<ResolvedScope>(new CommandDefinition(
+-            "[RUTTO].[Mobile_ResolveCompanyForOperator]",
+-            new { scope.UserId, ApplicationId = scope.ApplicationId },
+-            commandTimeout: 15, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+-
+     private SqlConnection OpenConnection() => new(configuration.GetConnectionString("DefaultConnection"));
+ }
+diff --git a/API_dev/Mantarraya.Auth.Api/Models/RuttoCatalog/CatalogContracts.cs b/API_dev/Mantarraya.Auth.Api/Models/RuttoCatalog/CatalogContracts.cs
+index 75880ca..73ee2f2 100644
+--- a/API_dev/Mantarraya.Auth.Api/Models/RuttoCatalog/CatalogContracts.cs
++++ b/API_dev/Mantarraya.Auth.Api/Models/RuttoCatalog/CatalogContracts.cs
+@@ -7,7 +7,7 @@ public sealed record CatalogError(string Code, string Message);
+ public sealed record CatalogList<T>(IReadOnlyList<T> Items, int Total);
+ 
+ [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+-public sealed record OperadorRequest(string? CodigoOperador, string? NombreCompleto, string? Telefono, bool? Activo);
++public sealed record OperadorRequest(string? CodigoOperador, string? NombreCompleto, string? Telefono, bool? Activo, Guid? OperatorUserId = null, bool? ClearUserLink = null);
+ 
+ [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+ public sealed record UnidadRequest(string? CodigoUnidad, string? Placas, string? Marca, string? Modelo, bool? Activa);
+@@ -24,7 +24,7 @@ public sealed record RutaRequest(
+     int? DuracionEstimadaMinutos,
+     bool? Activa);
+ 
+-public sealed record OperadorItem(string Id, string Codigo, string NombreCompleto, string? Telefono, bool Activo);
++public sealed record OperadorItem(string Id, string Codigo, string NombreCompleto, string? Telefono, bool Activo, Guid? UsuarioId = null, string? UsuarioNombre = null, string? UsuarioEmail = null, bool TieneVinculo = false);
+ public sealed record UnidadItem(string Id, string Codigo, string Placas, string? Marca, string? Modelo, bool Activa);
+ public sealed record UbicacionItem(string Id, string Clave, string Nombre, string Tipo, decimal Latitud, decimal Longitud, bool Activa);
+ public sealed record RutaItem(
+@@ -56,3 +56,5 @@ internal sealed record CatalogScope(Guid CompanyId, Guid UserId, Guid Applicatio
+ }
+ 
+ internal enum CatalogResource { Operador, Unidad, Ubicacion, Ruta }
++
++public sealed record MobileAccountOption(Guid Id, string Nombre, string Email);
+diff --git a/API_dev/Mantarraya.Auth.Api/Models/RuttoMobileJourney/MobileJourneyContracts.cs b/API_dev/Mantarraya.Auth.Api/Models/RuttoMobileJourney/MobileJourneyContracts.cs
+index a133cda..b307e2b 100644
+--- a/API_dev/Mantarraya.Auth.Api/Models/RuttoMobileJourney/MobileJourneyContracts.cs
++++ b/API_dev/Mantarraya.Auth.Api/Models/RuttoMobileJourney/MobileJourneyContracts.cs
+@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
+ 
+ namespace Mantarraya.Auth.Api.Models.RuttoMobileJourney;
+ 
+-public sealed record MobileJourneyScope(Guid UserId, Guid ApplicationId)
++public sealed record MobileJourneyScope(Guid UserId, Guid ApplicationId, Guid CompanyId)
+ {
+     public const string Policy = "RuttoMobileOperator";
+ 
+@@ -12,10 +12,11 @@ public sealed record MobileJourneyScope(Guid UserId, Guid ApplicationId)
+         if (!string.Equals(principal.FindFirstValue("applicationCode"), "RUTTOAPP", StringComparison.OrdinalIgnoreCase) ||
+             !principal.FindAll(ClaimTypes.Role).Any(role => string.Equals(role.Value, "Operador", StringComparison.OrdinalIgnoreCase)) ||
+             !Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub"), out var userId) || userId == Guid.Empty ||
+-            !Guid.TryParse(principal.FindFirstValue("applicationId"), out var applicationId) || applicationId == Guid.Empty)
++            !Guid.TryParse(principal.FindFirstValue("applicationId"), out var applicationId) || applicationId == Guid.Empty ||
++            !Guid.TryParse(principal.FindFirstValue("companyId"), out var companyId) || companyId == Guid.Empty)
+             return null;
+ 
+-        return new MobileJourneyScope(userId, applicationId);
++        return new MobileJourneyScope(userId, applicationId, companyId);
+     }
+ }
+ 

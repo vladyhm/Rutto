@@ -1,0 +1,12 @@
+diff --git a/API_dev/Mantarraya.Auth.Api/Models/RuttoMobileJourney/MobileJourneyContracts.cs b/API_dev/Mantarraya.Auth.Api/Models/RuttoMobileJourney/MobileJourneyContracts.cs
+--- a/API_dev/Mantarraya.Auth.Api/Models/RuttoMobileJourney/MobileJourneyContracts.cs
++++ b/API_dev/Mantarraya.Auth.Api/Models/RuttoMobileJourney/MobileJourneyContracts.cs
+@@ -9,7 +9,7 @@
+ 
+     public static MobileJourneyScope? FromClaims(ClaimsPrincipal principal)
+     {
+-        if (!string.Equals(principal.FindFirstValue("applicationCode"), "RUTTO", StringComparison.OrdinalIgnoreCase) ||
++        if (!string.Equals(principal.FindFirstValue("applicationCode"), "RUTTOAPP", StringComparison.OrdinalIgnoreCase) ||
+             !principal.FindAll(ClaimTypes.Role).Any(role => string.Equals(role.Value, "Operador", StringComparison.OrdinalIgnoreCase)) ||
+             !Guid.TryParse(principal.FindFirstValue("companyId"), out var companyId) || companyId == Guid.Empty ||
+             !Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub"), out var userId) || userId == Guid.Empty ||

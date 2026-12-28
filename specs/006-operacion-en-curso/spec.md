@@ -2,7 +2,7 @@
 
 **Feature Branch**: `006-operacion-en-curso`  
 **Created**: 2026-12-16  
-**Status**: IN_DEVELOPMENT  
+**Status**: CLOSED\
 **Input**: Añadir al menú Operación en Curso las pantallas Programación de Viajes y Jornadas y Eventos. Programación permite seleccionar y soltar recursos para armar y confirmar un viaje, tomando el patrón de interacción de la página appointment-kanban; al guardar una Ruta se calculan y conservan distancia/duración por carretera con Google Routes. Jornadas y Eventos es solo de consulta. La plantilla Angular existente define presentación y colores; Figma aporta textos y ejemplos de datos.
 
 ## User Scenarios & Testing

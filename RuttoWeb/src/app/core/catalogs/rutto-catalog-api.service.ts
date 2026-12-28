@@ -18,7 +18,13 @@ export interface OperatorRecord {
   nombreCompleto: string;
   telefono: string | null;
   activo: boolean;
+  usuarioId?: string | null;
+  usuarioNombre?: string | null;
+  usuarioEmail?: string | null;
+  tieneVinculo?: boolean;
 }
+
+export interface MobileAccountOption { id: string; nombre: string; email: string; }
 
 export interface UnitRecord {
   id: string;
@@ -67,6 +73,12 @@ export class RuttoCatalogApiService {
       // small network margin while still preventing an endless spinner.
       timeout({ first: 20_000 }),
     );
+  }
+
+  mobileAccounts(operatorId?: string | null): Observable<MobileAccountOption[]> {
+    const params = operatorId ? new HttpParams().set('operadorId', operatorId) : new HttpParams();
+    return this.http.get<MobileAccountOption[]>(`${this.baseUrl}/operadores/usuarios-disponibles`, { params, cache: 'no-store' })
+      .pipe(timeout({ first: 20_000 }));
   }
 
   create<T>(resource: CatalogResource, payload: object): Observable<T> {

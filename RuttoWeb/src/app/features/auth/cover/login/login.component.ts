@@ -1,9 +1,10 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnInit, signal, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, signal, ViewChild } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthSessionService } from '../../../../core/auth/auth-session.service';
+import { safeReturnUrl } from '../../../../core/auth/return-url';
 import {
   GoogleIdentityService,
   GoogleSignInError,
@@ -16,7 +17,7 @@ import {
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
 })
-export class LoginComponent implements OnInit, AfterViewInit {
+export class LoginComponent implements AfterViewInit {
   @ViewChild('googleButtonHost') private googleButtonHost?: ElementRef<HTMLDivElement>;
 
   readonly submitting = signal(false);
@@ -28,17 +29,18 @@ export class LoginComponent implements OnInit, AfterViewInit {
   readonly rememberSession = signal(false);
 
   constructor(
-    private readonly auth: AuthSessionService,
+    readonly auth: AuthSessionService,
     private readonly google: GoogleIdentityService,
     private readonly router: Router,
+    private readonly route: ActivatedRoute,
   ) {}
-
-  ngOnInit(): void {
-    void this.restoreRememberedSession();
-  }
 
   ngAfterViewInit(): void {
     void this.prepareGoogleButton();
+  }
+
+  private continueToPage(): Promise<boolean> {
+    return this.router.navigateByUrl(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')), { replaceUrl: true });
   }
 
   async submitCredentials(form: NgForm): Promise<void> {
@@ -55,7 +57,7 @@ export class LoginComponent implements OnInit, AfterViewInit {
         ),
       );
       this.password.set('');
-      await this.router.navigateByUrl('/principal');
+      if (!this.auth.companySelection()) await this.continueToPage();
     } catch (error: unknown) {
       this.password.set('');
       this.errorMessage.set(
@@ -66,6 +68,24 @@ export class LoginComponent implements OnInit, AfterViewInit {
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  cancelCompanySelection(): void {
+    this.auth.cancelCompanySelection();
+    this.errorMessage.set('');
+    window.setTimeout(() => void this.prepareGoogleButton(), 0);
+  }
+
+  async selectCompany(id: string): Promise<void> {
+    if (this.submitting()) return;
+    this.submitting.set(true); this.errorMessage.set('');
+    try {
+      await firstValueFrom(this.auth.selectCompany(id));
+      await this.continueToPage();
+    } catch (error) {
+      if (error instanceof Error && error.message === 'COMPANY_SELECTION_SUPERSEDED') return;
+      this.errorMessage.set('No fue posible acceder a la compañía. Vuelve a iniciar sesión si la selección expiró.');
+    } finally { this.submitting.set(false); }
   }
 
   async prepareGoogleButton(): Promise<void> {
@@ -79,7 +99,7 @@ export class LoginComponent implements OnInit, AfterViewInit {
         async () => {
           this.submitting.set(false);
           this.password.set('');
-          await this.router.navigateByUrl('/principal');
+          if (!this.auth.companySelection()) await this.continueToPage();
         },
         (error) => this.handleGoogleLoginError(error, true),
       );
@@ -108,9 +128,4 @@ export class LoginComponent implements OnInit, AfterViewInit {
     this.googleRetryRequiresReload.set(credentialWasUsed);
   }
 
-  private async restoreRememberedSession(): Promise<void> {
-    if (await this.auth.restoreSession()) {
-      await this.router.navigateByUrl('/principal', { replaceUrl: true });
-    }
-  }
 }

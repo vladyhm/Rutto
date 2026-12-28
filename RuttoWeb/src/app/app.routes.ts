@@ -1,9 +1,11 @@
 import { Routes } from '@angular/router';
-import { requireRuttoSession } from './core/auth/session.guard';
+import { redirectAuthenticatedUser, requireRuttoSession } from './core/auth/session.guard';
 
 export const routes: Routes = [
   {
     path: '',
+    pathMatch: 'full',
+    canActivate: [redirectAuthenticatedUser],
     loadComponent: () =>
       import('./features/auth/cover/login/login.component').then(
         (module) => module.LoginComponent,

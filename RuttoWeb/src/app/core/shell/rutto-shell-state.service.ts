@@ -15,6 +15,14 @@ export class RuttoShellStateService {
     private readonly router: Router,
   ) {}
 
+  canEditCatalog(): boolean {
+    return this.authSession.session()?.roles.includes('Administrador') ?? false;
+  }
+
+  canAccessOperators(): boolean {
+    return this.canEditCatalog() || this.authSession.session()?.canManageOperatorLinks === true;
+  }
+
   toggleSidebar(): void {
     this.sidebarCollapsed.update((collapsed) => !collapsed);
     this.sidebarHovered.set(false);

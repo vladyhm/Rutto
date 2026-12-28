@@ -269,3 +269,17 @@ El PO reporta que volvió a enviar la misma confirmación y que el sistema respo
 | Plantilla `h4` de Lab Tests | 20 px / 23.999998 px (≈20/24) | Valor computado de Safari Web Inspector |
 
 **Dictamen de este caso:** `PASS` para coincidencia tipográfica del título a la precisión computada del navegador; ambos usan 20/24 px. Escala CSS comparable, con solo 2 px de diferencia en alto efectivo y `visualViewport.scale=1` en ambos. Esto cierra el residuo tipográfico de título que seguía anotado en el retest previo; no cambia el estado global de SPEC06/T022, que permanece `PARTIAL` por cobertura funcional L3 restante. Sin operaciones, escrituras ni Routes; candidata local, no verificación de publicación remota.
+
+### T022 · ejecución independiente de persistencia SQL · 2026-12-28 America/Mexico_City
+
+**Tester:** ejecución propia en `MarVirtualDb_Dev`. Preflight de destino y definición de `RUTTO.Operacion_Viaje_Confirm`; SHA256 UTF-8 del texto desplegado `d9916d7fa052e54a50a37e2c4e537a31ae6024bb1b36b55c7583a0032d6487b5`. Contexto administrador RUTTO vigente validado por el procedimiento. Harness y condiciones en [qa-t022](qa-t022/README.md).
+
+| Caso | Resultado | Evidencia |
+|---|---|---|
+| Idempotencia | PASS SQL | Dos invocaciones con los mismos argumentos. Created=true y luego false, mismos IDs de Jornada/Viaje y un único par. |
+| Aislamiento | PASS SQL acotado | Recursos de compañía sintética enviados con contexto A rechazados con 52003; compañía sintética no autorizada rechazada con 52002. No se modificaron permisos. No se probó una segunda identidad autenticada por HTTP. |
+| Atomicidad | PASS de copia aislada; procedimiento real PARTIAL | Copia del texto desplegado con tablas/procedimiento temporales, guardia de autorización sintética e instrumentación después de INSERT Jornada. Un CHECK en Viaje provocó 547; se observó la inserción previa y después del CATCH quedaron 0 Jornadas, 0 Viajes y @@TRANCOUNT=0. En el SP real se comprobó rollback de la transacción envolvente tras un rechazo, sin inyectar fallo entre sus INSERT. |
+
+**Limpieza:** rollback tras cada escenario real y comprobación de ausencia de etiquetas sintéticas exactas y compañías creadas. Sin filas persistentes de fixtures; los contadores identity pueden avanzar. Sin DDL permanente, cambios de permisos, Routes ni producción. No equivale a QA L3 global PASS.
+
+**Revisión posterior de contexto, solo lectura:** al repetir la selección anterior, la única combinación elegible coincidió con la cuenta rotulada ADMIN RUTTO (QA) en el archivo privado, y esa cuenta tenía una sola compañía elegible. No se registraron los IDs del contexto original durante la ejecución, por lo que esta lectura actual no demuestra retrospectivamente su identidad exacta. El harness ahora exige IDs de compañía, usuario y aplicación y nombre de cuenta explícitos por variables privadas, y valida la combinación antes de escribir. Compilación PASS; no se repitieron escrituras en esta revisión.

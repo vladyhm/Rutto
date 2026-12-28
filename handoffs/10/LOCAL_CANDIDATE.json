@@ -1,0 +1,30 @@
+{
+  "spec": "SPEC010",
+  "scope": "local parcial; sin activación",
+  "files": {
+    "handoffs/10/api/SPEC010-api.patch": "6f1f59c6affc409cb6bcb47a4ff0acda36713d0a4aaef55b1b77a1b0fc3f532a",
+    "handoffs/10/api/BASELINE-SHA256.txt": "0b9f9f46f76a183fcfc3aee67f551f6f9a5d6260b5a3917f4e14e77bae308f4b",
+    "db/migrations/003_rutto_user_company_applications.up.sql": "63f25dd340ae4c135a099bec062617e7d30d04f2bcb5fcaae4d278047423b940",
+    "db/migrations/003_rutto_user_company_applications.down.sql": "02d795b0f59931866145b2ca3cb9a8efd2a45aa37e8dd7f441bc34cd932098fe",
+    "db/procedures/rutto/multiempresa/010_access.sql": "364e367f8e201d7c585a3efec62c13262efbf962e0470d6fc2499785d2f0d9c0",
+    "db/procedures/rutto/multiempresa/011_operator_accounts.sql": "855a4752f4a30be6a0c45f1c818f2a94d6657df215cb33262b29f301ee03acbd",
+    "db/procedures/rutto/multiempresa/rollback-baseline.sql": "0a6029a8a1d7ea577ed4724986f1f00058ac79a6d24d91d1aa5652a0887b25e3",
+    "db/procedures/rutto/multiempresa/rollback-new-objects.sql": "f99a8efc805b5f7ad8915c309b0727ac0018331e0035755c5ab481bc6af2f767",
+    "handoffs/10/sql-screen-permission-smoke-rollback.sql": "c9e12b66820a193c98ca68ab4f5b5f55c2d3a060c26625fd99dbc6795b076155",
+    "handoffs/10/sql-runner/Program.cs": "373d3b139bcff541aeb7979c54d7a1939a38134617a681b754c0245e32523c8a",
+    "handoffs/10/sql-runner/SqlSmoke.csproj": "ac77382d9483172c20895822783bcf502c4afd256fcf7a302080dfdf7244884c",
+    "handoffs/10/prepare-sql-staging.py": "1ce33f7df4d80a1bcd1ec613ff6fc28494c4a27575492ebaf2b523dcaa09bd68",
+    "RuttoWeb/src/app/core/auth/auth-session.service.ts": "508b2329208e936b7448d0210991eab84c701c41d10bf4a88d30071a6c809d77",
+    "RuttoWeb/src/app/core/auth/auth.models.ts": "26f02f3ffe0dc4af90e997b66386e58a7ff76f2a0be317558fec62bb259a49b4",
+    "RuttoWeb/src/app/core/auth/session.guard.ts": "74a7e8fb40a8a753af882c8de6fde1defb95e547a43e7e83da17eaa5314c96b8",
+    "RuttoWeb/src/app/core/catalogs/rutto-catalog-api.service.ts": "cca3c4e985d2b38f7b53e4dbeda54a283a0f5f730539943d482bc3b6372feab6",
+    "RuttoWeb/src/app/core/shell/rutto-shell-state.service.ts": "12bab9a0a0908ffa6548a293dbfa940caee32086f7727cdab5739a8e5dea95e8",
+    "RuttoWeb/src/app/features/auth/cover/login/login.component.html": "a03eb897b93d3fc90368c6f42caabba3546b5fed3fc0310820f6c49cc75a0898",
+    "RuttoWeb/src/app/features/auth/cover/login/login.component.ts": "cb6766068004bf3cac510fd3a4f868217a34f1b467554c2bc375a9b79ee9cb82",
+    "RuttoWeb/src/app/features/catalogs/operators-units/operators-units.component.html": "124510addb5b2c7eb4fe623cda74787beb3e7c4f622a81d923e83336032ed4f4",
+    "RuttoWeb/src/app/features/catalogs/operators-units/operators-units.component.ts": "58c960d56d3664f64377a5ded7312d011fa9ec7bfe1dd22769675cc62b46f44a",
+    "RuttoWeb/src/app/features/principal/principal.component.html": "c95e09b2c4bd08e44eba83be8b86e14b46c129368a0bc3a28acb06f551e1d059"
+  },
+  "angularBuildTreeSha256": "0aa490dd72bb3896168d707f64df1b864f6cbf935c86a2d4de2c4678ff85cb44",
+  "apiReleaseSha256": "488f41e191ba148d07d5a19a956ea09021b443d22e786098dedd21f08dad9ceb"
+}

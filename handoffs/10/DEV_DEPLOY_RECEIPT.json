@@ -1,0 +1,24 @@
+{
+  "spec": "SPEC010",
+  "environment": "DEV",
+  "api": "mantarraya-dev-2:15010",
+  "dllSha256": "488f41e191ba148d07d5a19a956ea09021b443d22e786098dedd21f08dad9ceb",
+  "rollbackContainer": "mantarraya-dev-2-spec09-rev2-rollback",
+  "rollbackDllSha256": "bd22c1eb95c3ab9895be2e4e014424c42e664eabb4dd047c222b7682f600504c",
+  "privateBaselineSha256": "771690cecb26b8583f9f26de79ce8451f0ca7c0e20da83f2dfa2780dcf34e3c0",
+  "privateInventorySha256": "dbbbd1c78ac77538e12d892c6a7b4eac7df5f74ac1356af8f193a7b1bac39264",
+  "checks": {
+    "sqlDryRun": "PASS rollback",
+    "sqlMemberships": 3,
+    "selectorOptions": 1,
+    "screenDenied": "PASS",
+    "swagger": 200,
+    "selectorUnauthenticated": 401,
+    "webProxyUnauthenticated": 401
+  },
+  "limits": [
+    "No authenticated browser login verified",
+    "Mobile client integration pending",
+    "Independent QA pending"
+  ]
+}

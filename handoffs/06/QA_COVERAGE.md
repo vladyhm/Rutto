@@ -255,3 +255,13 @@ Tras la orden de probar el arrastre físico, el PO respondió “listo”. En Sa
 | Título de página | `h1.page-title` 20/24 px | `h4` Lab Tests 20/23.999998 px (≈20/24) | PASS del par tipográfico |
 
 **Condiciones/evidencia:** Safari Web Inspector `getComputedStyle`, RDM 1440×900 CSS px, DPR seleccionado 1×, zoom 100%, `visualViewport.scale=1`; viewport efectivo RUTTO 1694×1056 vs plantilla 1694×1058. La diferencia de altura es 2 px; canvas de Inspector al 28% sin afectar escala CSS. Solo candidata local y esta vista; sin negocio, writes ni Routes. El residuo de line-height queda resuelto para el par comparado. T022 global sigue PARTIAL por L3 y este resultado no acredita publicación remota ni `QA_PASSED`.
+
+### T022 · persistencia SQL independiente · 2026-12-28
+
+| Caso | Resultado | Evidencia y límite |
+|---|---|---|
+| Idempotencia | PASS | SP real, mismos IDs y un par; Created true/false. Solo SQL. |
+| Aislamiento | PASS | SP real rechaza recursos de compañía sintética 52003 y compañía no autorizada 52002. Sin segunda identidad autenticada HTTP. |
+| Atomicidad | PARTIAL | Copia temporal PASS: INSERT Jornada observado, error 547 en Viaje, rollback con 0/0 filas y transacción 0. SP real: rollback de transacción envolvente comprobado; falta fallo intermedio en SP real. |
+
+Ver TEST_REPORT y [harness](qa-t022/README.md). Limpieza por rollback y verificación de etiquetas/compañías sintéticas ausentes. QA L3 global permanece PARTIAL.

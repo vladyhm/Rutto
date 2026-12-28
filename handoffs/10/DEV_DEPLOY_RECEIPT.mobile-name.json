@@ -1,0 +1,14 @@
+{
+  "spec": "SPEC010",
+  "environment": "DEV",
+  "api": "mantarraya-dev-2:15010",
+  "dllSha256": "5dba0c738fbd3319233911c58269f15c84d07ff2cb96aec1ad23f5fde0d35f30",
+  "rollbackContainer": "mantarraya-dev-2-spec010-r2-rollback",
+  "rollbackDllSha256": "0cc4ace50021ceee970a018409aa5a694966b0ef0530112698778d4e89061551",
+  "sqlChanged": false,
+  "smoke": {
+    "swagger": 200,
+    "unauthenticated": 401
+  },
+  "independentRetest": "PASS API SC-005; see TEST_REPORT.md and QA_COVERAGE.md"
+}

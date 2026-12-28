@@ -6,6 +6,10 @@ node_modules/
 dist/
 .angular/
 coverage/
+.dotnet-cli/
+**/bin/
+**/obj/
+handoffs/*/artifacts/
 __pycache__/
 .venv/
 .secrets/
